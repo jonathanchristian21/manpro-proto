@@ -14,7 +14,7 @@
 
 <header class="site-header" data-site-header>
     <div class="page-shell site-header__inner">
-        <a href="{{ route('overview') }}" class="site-brand" aria-label="Pathway — return to overview">
+        <a href="{{ route('overview') }}" class="site-brand" aria-label="Pathway · return to overview">
             <x-logo class="brand-mark" />
             <span class="brand-wordmark">Pathway</span>
             <span class="brand-divider" aria-hidden="true"></span>

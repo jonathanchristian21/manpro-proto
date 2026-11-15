@@ -4,13 +4,12 @@
     <div class="page-shell">
         <div class="site-footer__main">
             <div class="site-footer__brand">
-                <a href="{{ route('overview') }}" class="site-brand" aria-label="Pathway — return to overview">
+                <a href="{{ route('overview') }}" class="site-brand" aria-label="Pathway · return to overview">
                     <x-logo class="brand-mark" />
                     <span class="brand-wordmark">Pathway</span>
                 </a>
                 <p class="site-footer__tagline">{{ $footer['tagline'] }}</p>
                 <p class="site-footer__meta">
-                    {{ $footer['project'] }}<br>
                     {{ $university['name'] }} · {{ $university['city'] }}
                 </p>
             </div>

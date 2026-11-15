@@ -7,8 +7,8 @@
         <meta name="theme-color" content="#ffffff">
         <meta name="color-scheme" content="light dark">
 
-        <title>@yield('title', 'Overview') — Pathway</title>
-        <meta name="description" content="@yield('meta_description', 'Pathway — academic planning for BIS 2024.')">
+        <title>@yield('title', 'Overview') · Pathway</title>
+        <meta name="description" content="@yield('meta_description', 'Pathway · academic planning for BIS 2024.')">
         <meta name="robots" content="noindex, nofollow">
 
         <script>
