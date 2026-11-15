@@ -92,7 +92,7 @@ export function initPathways() {
         if (detailNext) {
             detailNext.innerHTML = node.next_courses.length > 0
                 ? node.next_courses.map((course) => `<span class="tag">${escapeHtml(course)}</span>`).join('')
-                : '<span class="tag">Final project or professional practice</span>';
+                : '<span class="tag">No mapped next course</span>';
         }
 
         if (detailLink) {
@@ -151,15 +151,4 @@ export function initPathways() {
 
     applyState();
     updateDetail(selectedId);
-
-    if (scroll) {
-        const selectedElement = nodeElements.find((node) => node.dataset.nodeId === selectedId);
-
-        if (selectedElement) {
-            scroll.scrollLeft = Math.max(
-                0,
-                selectedElement.offsetLeft - ((scroll.clientWidth - selectedElement.offsetWidth) / 2),
-            );
-        }
-    }
 }

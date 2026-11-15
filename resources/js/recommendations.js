@@ -399,7 +399,9 @@ export function initRecommendations() {
                         <div class="detail-block">
                             <p class="detail-block__title">Next courses</p>
                             <div class="detail-inline-list">
-                                ${course.next_courses.map((nextCourse) => `<span class="tag">${escapeHtml(nextCourse)}</span>`).join('')}
+                                ${course.next_courses.length > 0
+                                    ? course.next_courses.map((nextCourse) => `<span class="tag">${escapeHtml(nextCourse)}</span>`).join('')
+                                    : '<span class="tag">No mapped next course</span>'}
                             </div>
                         </div>
                     </div>

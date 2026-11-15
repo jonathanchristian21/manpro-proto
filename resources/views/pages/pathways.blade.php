@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Course Pathways')
-@section('meta_description', 'A BIS 2024 curriculum map of completed and planned courses with prerequisites, semester sequencing, filters, and node details.')
+@section('meta_description', 'A complete BIS 2024 curriculum map of all 47 courses across eight semesters, with prerequisites, filters, and node details.')
 
 @section('content')
     @php
@@ -15,7 +15,8 @@
         $laneHeight = 82;
         $nodeTop = 96;
         $canvasWidth = count($semesters) * $columnWidth;
-        $canvasHeight = 380;
+        $maxLane = $nodes->max('lane');
+        $canvasHeight = $nodeTop + (($maxLane + 1) * $laneHeight) + 20;
         $laneGap = $laneHeight - $nodeHeight;
         $channelInset = 8;
         $cornerRadius = 8;
@@ -145,7 +146,7 @@
     <x-page-hero
         eyebrow="Course pathways"
         title="See how one course opens the next."
-        subtitle="A connected map of completed courses and the semester 6 study plan. Lines mark prerequisite relationships only. Select any course to trace what it builds on and what it unlocks."
+        subtitle="A connected map of the full BIS 2024 curriculum across eight semesters. Lines mark prerequisite relationships only. Select any course to trace what it builds on and what it unlocks."
     >
         <x-slot:aside>
             <div class="pathway-hero__aside">
@@ -183,13 +184,13 @@
                 <div class="pathway-toolbar__meta">
                     <span data-pathway-count>Showing all {{ $nodes->count() }} courses</span>
                     <span aria-hidden="true">·</span>
-                    <span>Completed + planned courses · through semester 6</span>
+                    <span>Completed, current, and planned courses · eight semesters</span>
                 </div>
             </div>
 
             <div class="pathway-explorer" aria-labelledby="pathway-explorer-title">
                 <div class="pathway-explorer__top">
-                    <h2 class="pathway-explorer__label" id="pathway-explorer-title">BIS 2024 · completed courses + semester 6 plan</h2>
+                    <h2 class="pathway-explorer__label" id="pathway-explorer-title">BIS 2024 · full eight-semester curriculum</h2>
                     <span class="pathway-explorer__hint">
                         <x-icon name="mouse-pointer" :size="12" />
                         Select a course to trace its connections
@@ -295,7 +296,7 @@
                             @forelse ($selectedNode['next_courses'] as $nextCourse)
                                 <span class="tag">{{ $nextCourse }}</span>
                             @empty
-                                <span class="tag">Final project or professional practice</span>
+                                <span class="tag">No mapped next course</span>
                             @endforelse
                         </div>
                     </div>
@@ -330,12 +331,12 @@
                         </span>
                         <span class="pathway-reading__item">
                             <span class="pathway-reading__mark" aria-hidden="true"></span>
-                            The map includes completed courses and the semester 6 study plan.
+                            The map shows the full eight-semester curriculum for BIS 2024.
                         </span>
                     </div>
                     <div class="info-note" style="margin-top: 1rem;">
                         <x-icon name="info" :size="14" />
-                        <span>Only courses through semester 6 are shown.</span>
+                        <span>All 47 courses across eight semesters are shown.</span>
                     </div>
                 </aside>
             </div>
