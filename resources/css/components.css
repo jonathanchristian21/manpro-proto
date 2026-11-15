@@ -32,20 +32,12 @@
     .eyebrow {
         display: inline-flex;
         align-items: center;
-        gap: 0.625rem;
         color: var(--color-accent);
         font-size: var(--text-eyebrow);
         font-weight: 600;
         letter-spacing: 0.16em;
         line-height: 1.2;
         text-transform: uppercase;
-    }
-
-    .eyebrow::before {
-        width: 1rem;
-        height: 1px;
-        background: currentColor;
-        content: '';
     }
 
     .lede {
