@@ -278,7 +278,7 @@
                         </label>
                     @endforeach
                 </div>
-                <p class="form-hint">Options update automatically when the study program changes.</p>
+                <p class="form-hint">Options update automatically when the study program changes. Courses from Business Intelligence and Enterprise Information System may be combined; a mixed selection is recorded as <strong>Umum</strong>.</p>
             </section>
 
             {{-- Career direction is temporarily hidden. Restore this section and renumber the following sections when needed. --}}
@@ -377,38 +377,40 @@
                             <label for="experience-organization" class="form-label">Organisation</label>
                             <input id="experience-organization" type="text" class="form-control" placeholder="Company, campus, or course" data-experience-organization>
                         </div>
-                        <div class="field">
-                            <span class="form-label">Start date</span>
-                            <div class="experience-date">
-                                <select class="form-control form-select" aria-label="Start month" data-experience-start-month>
-                                    <option value="">Month</option>
-                                    @foreach ($profile['experience_months'] as $month)
-                                        <option value="{{ $month }}">{{ $month }}</option>
-                                    @endforeach
-                                </select>
-                                <select class="form-control form-select" aria-label="Start year" data-experience-start-year>
-                                    <option value="">Year</option>
-                                    @foreach ($profile['experience_years'] as $year)
-                                        <option value="{{ $year }}">{{ $year }}</option>
-                                    @endforeach
-                                </select>
+                        <div class="form-grid__full experience-dates">
+                            <div>
+                                <span class="form-label">Start date</span>
+                                <div class="experience-date">
+                                    <select class="form-control form-select" aria-label="Start month" data-experience-start-month>
+                                        <option value="">Month</option>
+                                        @foreach ($profile['experience_months'] as $month)
+                                            <option value="{{ $month }}">{{ $month }}</option>
+                                        @endforeach
+                                    </select>
+                                    <select class="form-control form-select" aria-label="Start year" data-experience-start-year>
+                                        <option value="">Year</option>
+                                        @foreach ($profile['experience_years'] as $year)
+                                            <option value="{{ $year }}">{{ $year }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
                             </div>
-                        </div>
-                        <div class="field">
-                            <span class="form-label">End date</span>
-                            <div class="experience-date">
-                                <select class="form-control form-select" aria-label="End month" data-experience-end-month>
-                                    <option value="">Month</option>
-                                    @foreach ($profile['experience_months'] as $month)
-                                        <option value="{{ $month }}">{{ $month }}</option>
-                                    @endforeach
-                                </select>
-                                <select class="form-control form-select" aria-label="End year" data-experience-end-year>
-                                    <option value="">Year</option>
-                                    @foreach ($profile['experience_years'] as $year)
-                                        <option value="{{ $year }}">{{ $year }}</option>
-                                    @endforeach
-                                </select>
+                            <div>
+                                <span class="form-label">End date</span>
+                                <div class="experience-date">
+                                    <select class="form-control form-select" aria-label="End month" data-experience-end-month>
+                                        <option value="">Month</option>
+                                        @foreach ($profile['experience_months'] as $month)
+                                            <option value="{{ $month }}">{{ $month }}</option>
+                                        @endforeach
+                                    </select>
+                                    <select class="form-control form-select" aria-label="End year" data-experience-end-year>
+                                        <option value="">Year</option>
+                                        @foreach ($profile['experience_years'] as $year)
+                                            <option value="{{ $year }}">{{ $year }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
                             </div>
                         </div>
                         <div class="field form-grid__full">
