@@ -1,0 +1,13 @@
+<?php
+
+use App\Http\Controllers\PageController;
+use Illuminate\Support\Facades\Route;
+
+Route::redirect('/', '/overview');
+
+Route::get('/overview', [PageController::class, 'overview'])->name('overview');
+Route::get('/profile', [PageController::class, 'profile'])->name('profile');
+Route::get('/recommendations', [PageController::class, 'recommendations'])->name('recommendations');
+Route::get('/pathways', [PageController::class, 'pathways'])->name('pathways');
+Route::get('/insights', [PageController::class, 'insights'])->name('insights');
+Route::get('/study-plan', [PageController::class, 'studyPlan'])->name('study-plan');

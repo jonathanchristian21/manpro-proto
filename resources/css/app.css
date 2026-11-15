@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+@import './theme.css';
+@import './base.css';
+@import './components.css';
+@import './visualizations.css';
+@import './pages.css';
+@import './motion.css';
+@import './dark.css';
+@import './print.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
