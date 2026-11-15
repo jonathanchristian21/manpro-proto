@@ -8,12 +8,12 @@
         $graduationSks = (int) $meta['graduation_sks'];
         $sksSeries = [
             ['semester' => 1, 'value' => 20, 'state' => 'completed'],
-            ['semester' => 2, 'value' => 41, 'state' => 'completed'],
-            ['semester' => 3, 'value' => 62, 'state' => 'completed'],
-            ['semester' => 4, 'value' => 82, 'state' => 'completed'],
-            ['semester' => 5, 'value' => 102, 'state' => 'current'],
-            ['semester' => 6, 'value' => 118, 'state' => 'planned'],
-            ['semester' => 7, 'value' => 132, 'state' => 'planned'],
+            ['semester' => 2, 'value' => 40, 'state' => 'completed'],
+            ['semester' => 3, 'value' => 59, 'state' => 'completed'],
+            ['semester' => 4, 'value' => 79, 'state' => 'completed'],
+            ['semester' => 5, 'value' => 97, 'state' => 'current'],
+            ['semester' => 6, 'value' => 117, 'state' => 'planned'],
+            ['semester' => 7, 'value' => 135, 'state' => 'planned'],
             ['semester' => 8, 'value' => 144, 'state' => 'planned'],
         ];
         $plotLeft = 54;
@@ -30,7 +30,7 @@
         <div class="page-shell">
             <div class="overview-hero__grid">
                 <div>
-                    <span class="eyebrow">Academic intelligence · {{ $academicYear['short'] }}</span>
+                    <span class="eyebrow">Academic intelligence</span>
                     <h1 class="overview-hero__title">See the shape of your degree before you choose.</h1>
                     <p class="overview-hero__lede">
                         Pathway turns curriculum structure, course relationships, and illustrative cohort patterns into
@@ -54,7 +54,7 @@
                 <div class="overview-hero__visual">
                     <div class="overview-hero__visual-note">
                         <span>BIS 2024 · Semester {{ $student['semester'] }}</span>
-                        <span>102 of 144 SKS</span>
+                        <span>79 of 144 SKS</span>
                     </div>
 
                     <div class="sks-chart">
@@ -66,7 +66,7 @@
                         <div class="sks-chart__canvas">
                             <svg class="sks-chart__svg" viewBox="0 0 560 300" role="img" aria-labelledby="overview-sks-title overview-sks-desc">
                                 <title id="overview-sks-title">Illustrative cumulative SKS by semester</title>
-                                <desc id="overview-sks-desc">Cumulative SKS rises from 20 in semester 1 to 102 in semester 5, with a projected total of 144 SKS by semester 8.</desc>
+                                <desc id="overview-sks-desc">Cumulative SKS rises from 20 in semester 1 to 97 in semester 5, with a projected total of 144 SKS by semester 8.</desc>
 
                                 <g class="sks-chart__grid" aria-hidden="true">
                                     @foreach ($gridValues as $gridValue)
@@ -129,8 +129,8 @@
                         <div class="sks-chart__insight">
                             <span class="sks-chart__insight-mark" aria-hidden="true"></span>
                             <p>
-                                <strong>Semester 5 puts you at 102 of 144 SKS.</strong>
-                                The semester 6 shortlist adds 16 SKS; the starting plan carries 9 of them.
+                                <strong>Semester 5 brings you to 97 of 144 SKS.</strong>
+                                That includes 18 SKS in progress. The semester 6 shortlist adds 20 SKS; the starting plan carries 14 of them.
                             </p>
                         </div>
                     </div>

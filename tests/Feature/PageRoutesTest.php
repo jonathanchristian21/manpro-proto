@@ -68,9 +68,77 @@ class PageRoutesTest extends TestCase
         $response->assertOk()
             ->assertSee('Cumulative SKS by semester')
             ->assertSee('144 SKS graduation requirement')
+            ->assertSee('79 of 144 SKS')
+            ->assertSee('Semester 5 brings you to 97 of 144 SKS.')
             ->assertSee('2022–2026')
             ->assertDontSee('Frontend demonstration')
             ->assertDontSee('BIS 2022');
+    }
+
+    public function test_bis_curriculum_data_matches_the_guidebook_structure(): void
+    {
+        $completed = collect(config('pathway.profile.completed_courses'));
+        $catalogCodes = collect(config('pathway.profile.course_catalog'))->pluck('code');
+        $recommendedCodes = collect(config('pathway.recommendation_codes'));
+        $courses = config('pathway.courses');
+
+        $this->assertSame(79, $completed->where('grade', '!=', 'N/A')->sum('sks'));
+        $this->assertSame(18, $completed->where('grade', 'N/A')->sum('sks'));
+        $this->assertSame(
+            [1 => 20, 2 => 20, 3 => 19, 4 => 20, 5 => 18],
+            $completed->groupBy('semester')->map(fn ($semester): int => $semester->sum('sks'))->all(),
+        );
+
+        $this->assertCount(5, $recommendedCodes);
+        $this->assertSame(20, $recommendedCodes->sum(fn (string $code): int => $courses[$code]['sks']));
+
+        $pathwayCodes = collect(config('pathway.pathways.nodes'))->pluck('code');
+        $this->assertCount(47, $pathwayCodes);
+        $this->assertSame([], $pathwayCodes->diff($catalogCodes)->values()->all());
+
+        $courseCatalog = collect(config('pathway.profile.course_catalog'))->keyBy('code');
+        $pathwayNodes = collect(config('pathway.pathways.nodes'));
+        $pathwaySks = $pathwayNodes
+            ->groupBy('semester')
+            ->map(fn ($semester): int => $semester->sum(
+                fn (array $node): int => (int) $courseCatalog[$node['code']]['sks']
+            ))
+            ->all();
+
+        $this->assertSame([1 => 20, 2 => 20, 3 => 19, 4 => 20, 5 => 18, 6 => 20, 7 => 18, 8 => 9], $pathwaySks);
+        $this->assertSame(144, array_sum($pathwaySks));
+
+        $connections = collect(config('pathway.pathways.connections'));
+        $this->assertSame([
+            'CS101→CS202',
+            'CS202→CS203',
+            'CS203→IS303',
+            'IS203→IS304',
+            'CS201→CS302',
+            'CS302→CS501',
+            'IS102→IS201',
+            'IS201→IS301',
+            'IS201→IS302',
+            'IS302→IS401',
+            'IS301→IS501',
+            'CS303→IS402',
+            'IS502→IS601',
+            'MKW104→MKW105',
+        ], $connections->map(fn (array $connection): string => $connection['from'].'→'.$connection['to'])->all());
+
+        $nextByCourse = $connections
+            ->groupBy('from')
+            ->map(fn ($edges) => $edges
+                ->map(fn (array $edge): string => $pathwayNodes->firstWhere('id', $edge['to'])['name'])
+                ->values()
+                ->all());
+
+        foreach ($pathwayNodes as $node) {
+            $this->assertSame($nextByCourse->get($node['id'], []), $node['next_courses'], "Unexpected next courses for {$node['id']}.");
+        }
+
+        $initialCodes = collect(config('pathway.study_plan.initial_courses'))->pluck('code');
+        $this->assertSame(14, $initialCodes->sum(fn (string $code): int => $courses[$code]['sks']));
     }
 
     public function test_profile_uses_bis_2024_academic_details_and_concentrations(): void
@@ -81,6 +149,12 @@ class PageRoutesTest extends TestCase
             ->assertSee('Business Information System')
             ->assertSee('Business Intelligence')
             ->assertSee('Enterprise Information System')
+            ->assertSee('Algoritma dan Pemrograman')
+            ->assertSee('Kecerdasan Bisnis')
+            ->assertSee('97 SKS recorded')
+            ->assertSee('28 completed, 6 in progress')
+            ->assertSee('recorded as')
+            ->assertSee('Umum')
             ->assertSee('<option value="A"', false)
             ->assertSee('<option value="B+"', false)
             ->assertSee('<option value="N/A"', false)
@@ -99,23 +173,38 @@ class PageRoutesTest extends TestCase
             ->assertSee('2026/27 · Even')
             ->assertSee('Business Intelligence')
             ->assertSee('Enterprise Information System')
+            ->assertDontSee('Professional practice')
+            ->assertSee('Penambangan Data')
+            ->assertSee('Manajemen Pengetahuan')
+            ->assertSee('LEAP Industrial Training')
+            ->assertSee('Kerja Praktek')
+            ->assertSee('20 SKS')
             ->assertDontSee('Why this recommendation')
             ->assertDontSee('cohort avg.')
             ->assertDontSee('students');
     }
 
-    public function test_pathways_map_is_limited_to_completed_and_semester_six_courses(): void
+    public function test_pathways_map_shows_the_full_eight_semester_curriculum(): void
     {
         $response = $this->get(route('pathways'));
 
         $response->assertOk()
-            ->assertSee('Only courses through semester 6 are shown.')
-            ->assertSee('18')
+            ->assertSee('All 47 courses across eight semesters are shown.')
+            ->assertSee('full eight-semester curriculum')
+            ->assertSee('Penambangan Data')
+            ->assertSee('LEAP Industrial Training')
+            ->assertSee('47')
             ->assertSee('courses mapped')
             ->assertSee('1st Semester')
-            ->assertSee('6th Semester')
-            ->assertSee('10 SKS')
-            ->assertSee('viewBox="0 0 1140 380"', false)
+            ->assertSee('8th Semester')
+            ->assertSee('7 courses · 20 SKS')
+            ->assertSee('7 courses · 19 SKS')
+            ->assertSee('6 courses · 18 SKS')
+            ->assertSee('5 courses · 20 SKS')
+            ->assertSee('2 courses · 9 SKS')
+            ->assertSee('viewBox="0 0 1520 690"', false)
+            ->assertDontSee('Only courses through semester 6 are shown.')
+            ->assertDontSee('Professional practice')
             ->assertDontSee('Core systems')
             ->assertDontSee('Applied analysis')
             ->assertDontSee('Systems thinking')
@@ -143,6 +232,10 @@ class PageRoutesTest extends TestCase
         $response = $this->get(route('study-plan'));
 
         $response->assertOk()
+            ->assertSee('LEAP Industrial Training')
+            ->assertSee('LEAP Professional Development')
+            ->assertSee('Kerja Praktek')
+            ->assertSee('14 SKS')
             ->assertSee('1 hour per SKS')
             ->assertDontSee('including self-study')
             ->assertDontSee('1.8 hours')

@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'pathway.demo.plan.v1';
+const STORAGE_KEY = 'pathway.demo.plan.v2';
 
 export function readSavedPlan() {
     try {
