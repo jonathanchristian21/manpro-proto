@@ -17,6 +17,9 @@
     --color-danger: #a23c33;
     --color-contrast: #1d1d1f;
     --color-on-contrast: #ffffff;
+    --color-surface: #f4f5f8;
+    --color-surface-raised: #ffffff;
+    --color-surface-header: #eceef3;
 
     --radius-control: 10px;
     --radius-panel: 14px;
