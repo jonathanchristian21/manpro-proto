@@ -35,7 +35,7 @@
         </div>
 
         <div class="site-footer__bottom">
-            <p>© {{ date('Y') }} Pathway. Academic planning for {{ $university['cohort'] }}.</p>
+            <p>© {{ date('Y') }} Pathway. Academic planning at {{ $university['name'] }}.</p>
         </div>
     </div>
 </footer>
