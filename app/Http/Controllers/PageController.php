@@ -2,106 +2,84 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\StudentProfile;
+use App\Services\AcademicPlanService;
+use App\Services\InsightService;
+use App\Services\PathwayService;
+use App\Services\StudentProfileService;
 use Illuminate\Contracts\View\View;
 
 class PageController extends Controller
 {
+    public function __construct(
+        private readonly StudentProfileService $profiles,
+        private readonly AcademicPlanService $plan,
+        private readonly PathwayService $pathways,
+        private readonly InsightService $insights,
+    ) {}
+
     public function overview(): View
     {
+        $profile = $this->profiles->current();
+
         return $this->page('overview', [
-            'overview' => config('pathway.academic_overview'),
-            'previewPathway' => config('pathway.overview_pathway'),
-            'recommendationPreview' => array_slice($this->recommendedCourses(), 0, 3),
-        ]);
+            'overview' => $this->plan->overview($profile),
+        ], $profile);
     }
 
     public function profile(): View
     {
+        $profile = $this->profiles->current();
+
         return $this->page('profile', [
-            'profile' => config('pathway.profile'),
-        ]);
+            'profile' => $this->plan->profilePage($profile),
+        ], $profile);
     }
 
     public function recommendations(): View
     {
-        $recommendations = $this->recommendedCourses();
+        $profile = $this->profiles->current();
 
-        return $this->page('recommendations', [
-            'recommendations' => $recommendations,
-            'summary' => config('pathway.recommendation_summary'),
-            'filters' => config('pathway.recommendation_filters'),
-            'initialPlan' => $this->initialPlan(),
-        ]);
+        return $this->page('recommendations', $this->plan->recommendationsPage($profile), $profile);
     }
 
     public function pathways(): View
     {
-        $pathways = config('pathway.pathways');
-        $selectedNode = collect($pathways['nodes'])->firstWhere('id', $pathways['selected_course']);
+        $profile = $this->profiles->current();
+        $pathways = $this->pathways->build($profile);
 
         return $this->page('pathways', [
             'pathways' => $pathways,
-            'selectedNode' => $selectedNode,
-            'recommendationCodes' => config('pathway.recommendation_codes'),
-            'courseCatalog' => collect(config('pathway.profile.course_catalog'))->keyBy('code')->all(),
-        ]);
+            'recommendationCodes' => $pathways['recommendation_codes'],
+        ], $profile);
     }
 
     public function insights(): View
     {
+        $profile = $this->profiles->current();
+
         return $this->page('insights', [
-            'insights' => config('pathway.insights'),
-        ]);
+            'insights' => $this->insights->build(),
+        ], $profile);
     }
 
     public function studyPlan(): View
     {
-        return $this->page('study-plan', [
-            'recommendations' => $this->recommendedCourses(),
-            'initialPlan' => $this->initialPlan(),
-            'studyPlan' => config('pathway.study_plan'),
-        ]);
-    }
+        $profile = $this->profiles->current();
 
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function recommendedCourses(): array
-    {
-        $courses = config('pathway.courses');
-
-        return collect(config('pathway.recommendation_codes'))
-            ->map(fn (string $code): array => $courses[$code])
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @return array<int, array<string, mixed>>
-     */
-    private function initialPlan(): array
-    {
-        $courses = config('pathway.courses');
-
-        return collect(config('pathway.study_plan.initial_courses'))
-            ->map(fn (array $entry): array => [
-                ...$courses[$entry['code']],
-                'status' => $entry['status'],
-            ])
-            ->values()
-            ->all();
+        return $this->page('study-plan', $this->plan->studyPlanPage($profile), $profile);
     }
 
     /**
      * @param  array<string, mixed>  $data
      */
-    private function page(string $view, array $data = []): View
+    private function page(string $view, array $data, StudentProfile $profile): View
     {
         return view('pages.'.$view, [
             ...$data,
-            'student' => config('pathway.student'),
-            'academicYear' => config('pathway.academic_year'),
-            'meta' => config('pathway.meta'),
+            'student' => $this->plan->student($profile),
+            'academicYear' => $this->plan->academicYear($profile),
+            'meta' => $this->plan->meta(),
             'university' => config('pathway.university'),
             'footer' => config('pathway.footer'),
         ]);
