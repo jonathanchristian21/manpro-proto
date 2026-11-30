@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\CurriculumCourse;
+use App\Models\StudentProfile;
+
+class PathwayService
+{
+    public function __construct(
+        private readonly CurriculumService $curriculum,
+        private readonly AcademicPlanService $plan,
+    ) {}
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function build(StudentProfile $profile): array
+    {
+        $assignments = $this->curriculum->assignments($profile);
+        $curriculum = $this->curriculum->activeCurriculum($profile);
+        $maxSemester = max(8, (int) $assignments->max('recommended_semester'));
+
+        $bySemester = $assignments->groupBy('recommended_semester');
+        $nodes = [];
+
+        foreach ($bySemester as $semester => $semesterAssignments) {
+            foreach ($semesterAssignments->values() as $lane => $assignment) {
+                $nodes[] = $this->node($assignment, (int) $semester, $lane, $curriculum?->name);
+            }
+        }
+
+        $recommendations = $this->plan->recommendations($profile);
+
+        return [
+            'label' => $profile->studyProgram->code.' · '.($curriculum?->name ?? 'No active curriculum'),
+            'filters' => $this->plan->filters(),
+            'semesters' => collect(range(1, $maxSemester))
+                ->map(fn (int $semester): array => [
+                    'number' => $semester,
+                    'label' => 'Semester '.$semester,
+                    'term' => 'Year '.(int) ceil($semester / 2),
+                ])
+                ->all(),
+            'nodes' => $nodes,
+            'connections' => [],
+            'counts' => [
+                'courses' => count($nodes),
+                'mandatory' => $assignments->where('course_category', 'mandatory')->count(),
+                'elective' => $assignments->where('course_category', 'elective')->count(),
+                'semesters' => count($bySemester),
+            ],
+            'recommendation_codes' => array_column($recommendations, 'code'),
+            'curriculum' => $curriculum?->name,
+            'program' => $profile->studyProgram->name,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function node(CurriculumCourse $assignment, int $semester, int $lane, ?string $curriculum): array
+    {
+        $category = $assignment->course_category;
+        $categoryLabel = $category === 'elective' ? 'Elective' : 'Mandatory';
+        $categoryArticle = $category === 'elective' ? 'an' : 'a';
+
+        return [
+            'id' => $assignment->course->code.'-'.$semester.'-'.$lane,
+            'code' => $assignment->course->code,
+            'name' => $assignment->course->name,
+            'semester' => $semester,
+            'lane' => $lane,
+            'categories' => [$category],
+            'category' => $category,
+            'category_label' => $categoryLabel,
+            'description' => $assignment->course->description
+                ?: $assignment->course->name.' is '.$categoryArticle.' '.strtolower($categoryLabel).' course in semester '.$semester.' of the '.$curriculum.' curriculum.',
+            'next_courses' => [],
+        ];
+    }
+}
