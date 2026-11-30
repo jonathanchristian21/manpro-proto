@@ -31,6 +31,29 @@
     --shadow-float: 0 18px 48px rgb(0 0 0 / 0.55);
     --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.4), 0 16px 38px rgb(0 0 0 / 0.48);
     --focus-ring: 0 0 0 3px rgb(122 167 240 / 0.28);
+
+    --pathway-page: #000000;
+    --pathway-panel: #1c1c1e;
+    --pathway-panel-border: #3a3a3c;
+    --pathway-header: #242426;
+    --pathway-divider: #3a3a3c;
+    --pathway-pill: #2c2c2e;
+    --pathway-card: #2c2c2e;
+    --pathway-card-hover: #313134;
+    --pathway-card-border: #3a3a3c;
+    --pathway-card-border-hover: #48484a;
+    --pathway-text-primary: #f5f5f7;
+    --pathway-text-secondary: #98989d;
+    --pathway-accent: #0a84ff;
+    --pathway-accent-text: #64a8ff;
+    --pathway-accent-soft: rgb(10 132 255 / 0.18);
+    --pathway-accent-ring: rgb(10 132 255 / 0.3);
+    --pathway-connector: #48484a;
+    --pathway-scrollbar: #48484a;
+    --pathway-scrollbar-hover: #636366;
+    --pathway-card-shadow: 0 1px 1px rgb(0 0 0 / 0.28);
+    --pathway-card-shadow-hover: 0 2px 6px rgb(0 0 0 / 0.36);
+    --pathway-panel-shadow: none;
 }
 
 /* Global scrollbar */
@@ -132,14 +155,6 @@
 
 [data-theme='dark'] .hero-map__legend-line {
     background: #4c535e;
-}
-
-[data-theme='dark'] .pathway-connections path.is-primary {
-    stroke: #3d587d;
-}
-
-[data-theme='dark'] .pathway-node {
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
 }
 
 /* Profile and page details */

@@ -6,7 +6,7 @@
     --color-fog: #fafafa;
     --color-ink: #1d1d1f;
     --color-muted: #6e6e73;
-    --color-faint: #86868b;
+    --color-faint: #6f6f74;
     --color-accent: #356ac3;
     --color-accent-strong: #2b5aa9;
     --color-accent-soft: #e8f0fc;
@@ -30,7 +30,7 @@
 
     --text-hero: clamp(3.25rem, 5.2vw, 4.25rem);
     --text-hero--line-height: 1.02;
-    --text-hero--letter-spacing: -0.045em;
+    --text-hero--letter-spacing: -0.04em;
     --text-hero--font-weight: 600;
 
     --text-page: clamp(2.25rem, 4vw, 3rem);
@@ -60,11 +60,6 @@
 
     --text-label: 0.75rem;
     --text-label--line-height: 1.4;
-
-    --text-eyebrow: 0.6875rem;
-    --text-eyebrow--line-height: 1.2;
-    --text-eyebrow--letter-spacing: 0.16em;
-    --text-eyebrow--font-weight: 600;
 }
 
 :root {
@@ -76,7 +71,6 @@
     /* Motion system */
     --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
     --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
-    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
     --ease-snap: cubic-bezier(0.2, 0.9, 0.2, 1);
     --ease-in-soft: cubic-bezier(0.55, 0, 0.55, 0.2);
 
@@ -94,9 +88,34 @@
 
     --pathway-column-width: 11.875rem;
     --pathway-node-width: 9.875rem;
-    --pathway-node-height: 4rem;
+    --pathway-node-height: 3.875rem;
     --pathway-lane-height: 5.125rem;
     --pathway-node-offset: 6rem;
     --pathway-canvas-width: 71.25rem;
     --pathway-canvas-height: 23.75rem;
+    --pathway-header-height: 5rem;
+
+    /* Pathway explorer surfaces and interaction */
+    --pathway-page: #f5f5f7;
+    --pathway-panel: #ffffff;
+    --pathway-panel-border: #e5e5ea;
+    --pathway-header: #f0f0f3;
+    --pathway-divider: #e5e5ea;
+    --pathway-pill: #f2f2f7;
+    --pathway-card: #ffffff;
+    --pathway-card-hover: #fafafc;
+    --pathway-card-border: #e5e5ea;
+    --pathway-card-border-hover: #d1d1d6;
+    --pathway-text-primary: #1d1d1f;
+    --pathway-text-secondary: #6e6e73;
+    --pathway-accent: #0a84ff;
+    --pathway-accent-text: #0066cc;
+    --pathway-accent-soft: #e8f2ff;
+    --pathway-accent-ring: rgb(10 132 255 / 0.15);
+    --pathway-connector: #d1d1d6;
+    --pathway-scrollbar: #c7c7cc;
+    --pathway-scrollbar-hover: #aeaeb2;
+    --pathway-card-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+    --pathway-card-shadow-hover: 0 2px 6px rgb(0 0 0 / 0.07), 0 1px 2px rgb(0 0 0 / 0.04);
+    --pathway-panel-shadow: 0 1px 2px rgb(0 0 0 / 0.03);
 }
