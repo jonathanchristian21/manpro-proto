@@ -1,23 +1,22 @@
 @extends('layouts.app')
 
 @section('title', 'Recommendations')
-@section('meta_description', 'Course recommendations for semester six with rationale, comparison, and a browser-saved study plan.')
+@section('meta_description', 'Curriculum-based course recommendations with rationale, comparison, and a study plan.')
 
 @section('content')
     <x-page-hero
-        eyebrow="Course recommendations"
         title="A shortlist with a reason behind every course."
-        subtitle="Five courses for semester six, ordered by prerequisite fit, profile alignment, and concentration."
+        subtitle="Courses are pulled from your active curriculum, filtered against your completed courses, and ranked by your interests and recorded coursework."
     >
         <x-slot:aside>
             <div class="recommendations-hero__aside">
                 <div class="recommendations-hero__note">
                     <strong>{{ $summary['model_note'] }}</strong>
-                    An illustrative pattern analysis, not a live prediction. Always confirm course offerings and prerequisites with your advisor.
+                    Average curriculum fit: {{ $summary['profile_alignment'] }}. Always confirm course offerings with your advisor.
                 </div>
                 <div class="info-note">
                     <x-icon name="info" :size="14" />
-                    <span>Adding a course updates the study plan saved in this browser.</span>
+                    <span>Adding a course saves it to your study plan.</span>
                 </div>
             </div>
         </x-slot:aside>
@@ -37,14 +36,14 @@
                     <p class="summary-stat__meta">Ranked shortlist</p>
                 </div>
                 <div class="summary-stat">
-                    <p class="summary-stat__label">Suggested load</p>
-                    <p class="summary-stat__value summary-stat__value--accent">{{ $summary['suggested_sks'] }} SKS</p>
-                    <p class="summary-stat__meta">Before final adjustment</p>
+                    <p class="summary-stat__label">Mandatory</p>
+                    <p class="summary-stat__value summary-stat__value--accent">{{ $summary['mandatory_count'] }}</p>
+                    <p class="summary-stat__meta">Required in the curriculum</p>
                 </div>
                 <div class="summary-stat">
-                    <p class="summary-stat__label">Profile alignment</p>
-                    <p class="summary-stat__value summary-stat__value--accent">{{ $summary['profile_alignment'] }}</p>
-                    <p class="summary-stat__meta">Illustrative match</p>
+                    <p class="summary-stat__label">Elective</p>
+                    <p class="summary-stat__value summary-stat__value--accent">{{ $summary['elective_count'] }}</p>
+                    <p class="summary-stat__meta">Optional or concentration courses</p>
                 </div>
             </div>
         </div>
@@ -76,7 +75,7 @@
             </div>
 
             <div class="recommendation-list" data-recommendation-list>
-                @foreach ($recommendations as $course)
+                @forelse ($recommendations as $course)
                     <article
                         class="recommendation-row"
                         id="{{ $course['code'] }}"
@@ -87,10 +86,9 @@
                         <div class="recommendation-row__layout">
                             <div>
                                 <div class="recommendation-row__meta">
-                                    <span class="tag tag-code">{{ $course['code'] }}</span>
                                     <span class="tag">{{ $course['category_label'] }}</span>
                                     <x-priority :priority="$course['priority']" />
-                                    <span class="tag">{{ $course['sks'] }} SKS</span>
+                                    <span class="tag">Semester {{ $course['semester'] }}</span>
                                 </div>
                                 <h3 class="recommendation-row__title">{{ $course['name'] }}</h3>
                                 <p class="recommendation-row__focus">
@@ -105,7 +103,7 @@
                             <div class="recommendation-row__aside">
                                 <div class="recommendation-row__match">
                                     {{ $course['match'] }}%
-                                    <span>profile match</span>
+                                    <span>curriculum fit</span>
                                 </div>
                             </div>
                         </div>
@@ -140,9 +138,12 @@
                                 View details
                             </x-button>
                         </div>
-
                     </article>
-                @endforeach
+                @empty
+                    <p class="body-copy">
+                        No recommendations are available. Check that the selected study program has an active curriculum and that you have not completed every remaining course.
+                    </p>
+                @endforelse
             </div>
 
             <div class="recommendations-next">
@@ -220,11 +221,12 @@
         'recommendations' => $recommendations,
         'initialPlan' => $initialPlan,
         'studyPlan' => [
-            'max_sks' => config('pathway.study_plan.max_sks'),
+            'max_courses' => config('pathway.study_plan.max_courses'),
             'statuses' => config('pathway.study_plan.statuses'),
         ],
         'routes' => [
             'studyPlan' => route('study-plan'),
+            'studyPlanUpdate' => route('study-plan.update'),
         ],
     ]" />
 @endpush
