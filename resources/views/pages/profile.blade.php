@@ -1,26 +1,23 @@
 @extends('layouts.app')
 
 @section('title', 'Academic Profile')
-@section('meta_description', 'An academic profile for BIS 2024 with completed courses, concentrations, and experience.')
+@section('meta_description', 'Your study program, completed courses, interests, and experience used by the academic planner.')
 
 @section('content')
     @php
-        $defaultProgram = $profile['defaults']['study_program'];
-        $defaultConcentrations = $profile['concentrations'][$defaultProgram] ?? [];
+        $defaults = $profile['defaults'];
         $completedCourses = collect($profile['completed_courses']);
         $completedCount = $completedCourses->filter(fn (array $course): bool => $course['grade'] !== 'N/A')->count();
         $inProgressCount = $completedCourses->filter(fn (array $course): bool => $course['grade'] === 'N/A')->count();
-        $recordedSks = array_sum(array_column($profile['completed_courses'], 'sks'));
         $formatPeriod = function (array $entry): string {
-            $start = $entry['start_month'].' '.$entry['start_year'];
-            $end = $entry['end_month'].' '.$entry['end_year'];
+            $start = trim(($entry['start_month'] ?? '').' '.($entry['start_year'] ?? ''));
+            $end = trim(($entry['end_month'] ?? '').' '.($entry['end_year'] ?? ''));
 
-            return $start === $end ? $start : $start.' – '.$end;
+            return $start === $end || $end === '' ? $start : $start.' – '.$end;
         };
     @endphp
 
     <x-page-hero
-        eyebrow="Academic profile"
         title="The context behind every recommendation."
         subtitle="A useful recommendation starts with an honest picture of what you have studied, what you are curious about, and where you want to go."
     >
@@ -52,15 +49,17 @@
         <aside class="profile-aside" aria-label="Profile summary">
             <div class="profile-aside__panel profile-aside__panel--accent">
                 <p class="profile-aside__title">Profile readiness</p>
-                <p class="profile-aside__copy">A complete profile gives the recommendation analysis more context to work with.</p>
-                <div class="readiness-meter" role="img" aria-label="Profile readiness: 82 percent">
-                    <span class="readiness-meter__fill" style="--readiness: 82%"></span>
+                <p class="profile-aside__copy">A complete profile gives the recommendation engine more context to work with.</p>
+                <div class="readiness-meter" role="img" aria-label="Profile readiness: {{ $profile['readiness']['percent'] }} percent">
+                    <span class="readiness-meter__fill" style="--readiness: {{ $profile['readiness']['percent'] }}%"></span>
                 </div>
                 <div class="readiness-list">
-                    <span class="readiness-item"><x-icon name="check-circle" :size="12" /> Academic details complete</span>
-                    <span class="readiness-item"><x-icon name="check-circle" :size="12" /> Completed courses recorded</span>
-                    <span class="readiness-item"><x-icon name="check-circle" :size="12" /> Concentrations selected</span>
-                    <span class="readiness-item"><x-icon name="info" :size="12" /> Add one more experience entry</span>
+                    @foreach ($profile['readiness']['items'] as $item)
+                        <span class="readiness-item">
+                            <x-icon :name="$item['done'] ? 'check-circle' : 'info'" :size="12" />
+                            {{ $item['label'] }}
+                        </span>
+                    @endforeach
                 </div>
             </div>
 
@@ -68,20 +67,20 @@
                 <p class="profile-aside__title">Profile snapshot</p>
                 <div class="profile-snapshot">
                     <div>
-                        <p class="profile-snapshot__value" data-snapshot-gpa>{{ number_format((float) $profile['defaults']['gpa'], 2) }}</p>
+                        <p class="profile-snapshot__value" data-snapshot-gpa>{{ $defaults['gpa'] !== null ? number_format($defaults['gpa'], 2) : '—' }}</p>
                         <p class="profile-snapshot__label">Current GPA</p>
                     </div>
                     <div>
-                        <p class="profile-snapshot__value" data-snapshot-semester>{{ str_pad($profile['defaults']['current_semester'], 2, '0', STR_PAD_LEFT) }}</p>
+                        <p class="profile-snapshot__value" data-snapshot-semester>{{ str_pad((string) $defaults['current_semester'], 2, '0', STR_PAD_LEFT) }}</p>
                         <p class="profile-snapshot__label">Semester</p>
                     </div>
                     <div>
-                        <p class="profile-snapshot__value" data-snapshot-sks>{{ $profile['defaults']['expected_sks'] }}</p>
-                        <p class="profile-snapshot__label">Expected SKS</p>
+                        <p class="profile-snapshot__value" data-snapshot-courses>{{ $completedCourses->count() }}</p>
+                        <p class="profile-snapshot__label">Completed courses</p>
                     </div>
                     <div>
-                        <p class="profile-snapshot__value" data-snapshot-interests>{{ count($profile['selected_interests']) }}</p>
-                        <p class="profile-snapshot__label">Concentrations</p>
+                        <p class="profile-snapshot__value" data-snapshot-interests>{{ count($profile['interests']) }}</p>
+                        <p class="profile-snapshot__label">Interests</p>
                     </div>
                 </div>
             </div>
@@ -89,11 +88,12 @@
             <div class="profile-aside__panel">
                 <p class="profile-aside__title">How this is used</p>
                 <p class="profile-aside__copy">
-                    In a production platform, this context would inform prerequisite checks and cohort comparisons.
+                    Recommendations skip courses you have recorded, follow the active curriculum, and use your interests
+                    to rank the remaining courses.
                 </p>
                 <div class="readiness-list">
                     <span class="readiness-item"><x-icon name="database" :size="12" /> Course history &amp; grades</span>
-                    <span class="readiness-item"><x-icon name="target" :size="12" /> Concentration choices</span>
+                    <span class="readiness-item"><x-icon name="target" :size="12" /> Interest alignment</span>
                     <span class="readiness-item"><x-icon name="route" :size="12" /> Curriculum sequencing</span>
                 </div>
             </div>
@@ -109,12 +109,27 @@
                     </div>
                 </div>
 
-                <div class="form-grid form-grid--three">
+                <div class="form-grid form-grid--two">
+                    <div class="field form-grid__full">
+                        <label for="profile-name" class="form-label">Full name</label>
+                        <input
+                            id="profile-name"
+                            name="name"
+                            type="text"
+                            class="form-control"
+                            value="{{ $defaults['name'] }}"
+                            placeholder="Your name"
+                            autocomplete="name"
+                        >
+                        <p class="form-hint">Used for the header and advisor exports.</p>
+                    </div>
                     <div class="field">
                         <label for="study-program" class="form-label">Study program</label>
-                        <select id="study-program" name="study_program" class="form-control form-select">
+                        <select id="study-program" name="study_program_id" class="form-control form-select">
                             @foreach ($profile['programs'] as $program)
-                                <option value="{{ $program }}" @selected($program === $defaultProgram)>{{ $program }}</option>
+                                <option value="{{ $program['id'] }}" @selected($program['id'] === $defaults['study_program_id'])>
+                                    {{ $program['name'] }}
+                                </option>
                             @endforeach
                         </select>
                     </div>
@@ -122,7 +137,7 @@
                         <label for="current-semester" class="form-label">Current semester</label>
                         <select id="current-semester" name="current_semester" class="form-control form-select" data-profile-semester>
                             @foreach ($profile['semesters'] as $semester)
-                                <option value="{{ $semester }}" @selected((string) $semester === $profile['defaults']['current_semester'])>
+                                <option value="{{ $semester }}" @selected((string) $semester === (string) $defaults['current_semester'])>
                                     Semester {{ $semester }}
                                 </option>
                             @endforeach
@@ -131,10 +146,23 @@
                     <div class="field">
                         <label for="academic-year" class="form-label">Academic year</label>
                         <select id="academic-year" name="academic_year" class="form-control form-select">
-                            @foreach ($profile['academic_years'] as $year)
-                                <option value="{{ $year }}" @selected($year === $profile['defaults']['academic_year'])>{{ $year }}</option>
+                            @foreach (config('pathway.profile.academic_years') as $year)
+                                <option value="{{ $year }}" @selected($year === $defaults['academic_year'])>{{ $year }}</option>
                             @endforeach
                         </select>
+                    </div>
+                    <div class="field">
+                        <label for="profile-cohort-year" class="form-label">Cohort year</label>
+                        <input
+                            id="profile-cohort-year"
+                            name="cohort_year"
+                            type="number"
+                            class="form-control"
+                            min="2000"
+                            max="2100"
+                            value="{{ $defaults['cohort_year'] }}"
+                            placeholder="e.g. 2024"
+                        >
                     </div>
                     <div class="field">
                         <label for="profile-gpa" class="form-label">Current GPA</label>
@@ -146,29 +174,11 @@
                             min="0"
                             max="4"
                             step="0.01"
-                            value="{{ $profile['defaults']['gpa'] }}"
+                            value="{{ $defaults['gpa'] }}"
+                            placeholder="3.50"
                             data-profile-gpa
                         >
-                    </div>
-                    <div class="field">
-                        <label for="expected-sks" class="form-label">Expected SKS</label>
-                        <input
-                            id="expected-sks"
-                            name="expected_sks"
-                            type="number"
-                            class="form-control"
-                            min="0"
-                            max="24"
-                            step="1"
-                            value="{{ $profile['defaults']['expected_sks'] }}"
-                            data-profile-sks
-                        >
-                        <p class="form-hint">Maximum 24 SKS per semester.</p>
-                    </div>
-                    <div class="field">
-                        <label for="profile-cohort" class="form-label">Cohort</label>
-                        <input id="profile-cohort" name="cohort" type="text" class="form-control" value="{{ $student['cohort'] }}" readonly>
-                        <p class="form-hint">Cohort is fixed for this profile.</p>
+                        <p class="form-hint">Optional. Leave blank if you do not want to record it.</p>
                     </div>
                 </div>
             </section>
@@ -178,7 +188,7 @@
                     <span class="form-section__number" aria-hidden="true">02</span>
                     <div>
                         <h2 class="form-section__title" id="profile-courses-title">Completed courses</h2>
-                        <p class="form-section__desc">Courses from semesters 1–4 are completed; semester 5 courses are in progress.</p>
+                        <p class="form-section__desc">Search your program's curriculum and record the courses you have taken.</p>
                     </div>
                 </div>
 
@@ -207,7 +217,6 @@
                         <thead>
                             <tr>
                                 <th scope="col">Course</th>
-                                <th scope="col">SKS</th>
                                 <th scope="col">Semester</th>
                                 <th scope="col">Grade</th>
                                 <th scope="col"><span class="visually-hidden">Remove</span></th>
@@ -215,25 +224,22 @@
                         </thead>
                         <tbody data-completed-courses>
                             @foreach ($profile['completed_courses'] as $course)
-                                <tr data-course-code="{{ $course['code'] }}" data-sks="{{ $course['sks'] }}">
+                                <tr data-course-id="{{ $course['course_id'] }}" data-course-code="{{ $course['code'] }}">
                                     <td>
                                         <span class="course-cell__name">{{ $course['name'] }}</span>
                                         <span class="course-cell__code">{{ $course['code'] }}</span>
                                     </td>
-                                    <td class="numeric">{{ $course['sks'] }}</td>
                                     <td>
-                                        <select class="form-select semester-select" aria-label="Semester for {{ $course['name'] }}">
+                                        <select class="form-select semester-select" aria-label="Semester for {{ $course['name'] }}" data-course-semester>
                                             @foreach ($profile['semesters'] as $semester)
                                                 <option value="{{ $semester }}" @selected($semester === $course['semester'])>{{ $semester }}</option>
                                             @endforeach
                                         </select>
                                     </td>
                                     <td>
-                                        <select class="form-select grade-select" aria-label="Grade for {{ $course['name'] }}">
+                                        <select class="form-select grade-select" aria-label="Grade for {{ $course['name'] }}" data-course-grade>
                                             @foreach (array_keys($profile['grades']) as $grade)
-                                                <option value="{{ $grade }}" @selected($grade === $course['grade'])>
-                                                    {{ $grade }}
-                                                </option>
+                                                <option value="{{ $grade }}" @selected($grade === $course['grade'])>{{ $grade }}</option>
                                             @endforeach
                                         </select>
                                     </td>
@@ -249,9 +255,9 @@
                     <p class="course-table-empty" data-course-empty hidden>No completed courses yet. Search above to add your first course.</p>
                 </div>
                 <p class="form-hint" data-course-total aria-live="polite">
-                    {{ count($profile['completed_courses']) }} courses · {{ $recordedSks }} SKS recorded · {{ $completedCount }} completed, {{ $inProgressCount }} in progress.
+                    {{ $completedCourses->count() }} courses · {{ $completedCount }} completed, {{ $inProgressCount }} in progress.
                 </p>
-                <p class="form-hint">N/A marks a course that is currently in progress this semester.</p>
+                <p class="form-hint">N/A marks a course that is currently in progress.</p>
             </section>
 
             <section class="form-section" aria-labelledby="profile-interests-title">
@@ -259,70 +265,24 @@
                     <span class="form-section__number" aria-hidden="true">03</span>
                     <div>
                         <h2 class="form-section__title" id="profile-interests-title">Interests</h2>
-                        <p class="form-section__desc">Concentrations follow the study program selected above.</p>
+                        <p class="form-section__desc">What do you want to go deeper into?</p>
                     </div>
                 </div>
 
-                <div class="chip-list" data-profile-interests>
-                    @foreach ($defaultConcentrations as $interest)
-                        <label class="choice-chip">
-                            <input
-                                type="checkbox"
-                                name="interests[]"
-                                value="{{ $interest }}"
-                                class="visually-hidden"
-                                @checked(in_array($interest, $profile['selected_interests'], true))
-                            >
-                            <x-icon name="check" :size="12" class="chip-check" />
-                            {{ $interest }}
-                        </label>
-                    @endforeach
-                </div>
-                <p class="form-hint">Options update automatically when the study program changes. Courses from Business Intelligence and Enterprise Information System may be combined; a mixed selection is recorded as <strong>Umum</strong>.</p>
-            </section>
-
-            {{-- Career direction is temporarily hidden. Restore this section and renumber the following sections when needed. --}}
-            {{--
-            <section class="form-section" aria-labelledby="profile-career-title">
-                <div class="form-section__head">
-                    <span class="form-section__number" aria-hidden="true">04</span>
-                    <div>
-                        <h2 class="form-section__title" id="profile-career-title">Career direction</h2>
-                        <p class="form-section__desc">A direction helps connect course choices to the work you want to do.</p>
-                    </div>
-                </div>
-
-                <div class="form-grid form-grid--two">
-                    <div class="field">
-                        <label for="career-field" class="form-label">Preferred field</label>
-                        <select id="career-field" name="career_field" class="form-control form-select">
-                            @foreach ($profile['career_fields'] as $field)
-                                <option value="{{ $field }}" @selected($field === $profile['default_career_field'])>{{ $field }}</option>
-                            @endforeach
-                        </select>
-                        <p class="form-hint">Choose the broad area that feels most relevant right now.</p>
-                    </div>
-                    <div class="field">
-                        <span class="form-label" id="target-roles-label">Target roles</span>
-                        <div class="chip-list" role="group" aria-labelledby="target-roles-label">
-                            @foreach ($profile['career_roles'] as $role)
-                                <label class="choice-chip">
-                                    <input
-                                        type="checkbox"
-                                        name="roles[]"
-                                        value="{{ $role }}"
-                                        class="visually-hidden"
-                                        @checked(in_array($role, $profile['selected_roles'], true))
-                                    >
-                                    <x-icon name="check" :size="12" class="chip-check" />
-                                    {{ $role }}
-                                </label>
-                            @endforeach
-                        </div>
-                    </div>
+                <div class="field">
+                    <label for="profile-interests" class="form-label">Interests</label>
+                    <input
+                        id="profile-interests"
+                        name="interests"
+                        type="text"
+                        class="form-control"
+                        value="{{ implode(', ', $profile['interests']) }}"
+                        placeholder="e.g. data analytics, enterprise systems, product design"
+                        data-profile-interests
+                    >
+                    <p class="form-hint">Separate interests with commas. These influence how recommended courses are ranked; they do not change curriculum requirements.</p>
                 </div>
             </section>
-            --}}
 
             <section class="form-section" aria-labelledby="profile-experience-title">
                 <div class="form-section__head">
@@ -335,16 +295,18 @@
 
                 <div class="experience-list" data-experience-list>
                     @foreach ($profile['experience'] as $entry)
-                        <article class="experience-entry" data-experience-entry>
+                        <article class="experience-entry" data-experience-entry data-experience-index="{{ $loop->index }}">
                             <div class="experience-entry__main">
                                 <span class="experience-entry__icon" aria-hidden="true">
-                                    <x-icon :name="$entry['icon']" :size="14" />
+                                    <x-icon name="layers" :size="14" />
                                 </span>
                                 <div>
                                     <p class="experience-entry__type">{{ $entry['type'] }}</p>
                                     <h3 class="experience-entry__title">{{ $entry['title'] }}</h3>
                                     <p class="experience-entry__meta">{{ $entry['organization'] }} · {{ $formatPeriod($entry) }}</p>
-                                    <p class="experience-entry__description">{{ $entry['description'] }}</p>
+                                    @if ($entry['description'])
+                                        <p class="experience-entry__description">{{ $entry['description'] }}</p>
+                                    @endif
                                 </div>
                             </div>
                             <button
@@ -426,25 +388,6 @@
                 </div>
             </section>
 
-            {{-- Goals is temporarily hidden. Restore this section and renumber the following sections when needed. --}}
-            {{--
-            <section class="form-section" aria-labelledby="profile-goals-title">
-                <div class="form-section__head">
-                    <span class="form-section__number" aria-hidden="true">06</span>
-                    <div>
-                        <h2 class="form-section__title" id="profile-goals-title">Goals</h2>
-                        <p class="form-section__desc">A short note about the direction you are working toward.</p>
-                    </div>
-                </div>
-
-                <div class="field">
-                    <label for="profile-goals" class="form-label">What are you working toward?</label>
-                    <textarea id="profile-goals" name="goals" class="form-control form-textarea">{{ $profile['goals'] }}</textarea>
-                    <p class="form-hint">This is context for the recommendation analysis, not an application essay.</p>
-                </div>
-            </section>
-            --}}
-
             <div class="profile-actions">
                 <div class="profile-actions__buttons">
                     <x-button type="button" variant="ghost" icon="refresh" data-reset-profile>Reset profile</x-button>
@@ -459,5 +402,8 @@
     <x-json-data :data="[
         'profile' => $profile,
         'student' => $student,
+        'routes' => [
+            'profile' => route('profile.update'),
+        ],
     ]" />
 @endpush
