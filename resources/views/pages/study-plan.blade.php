@@ -1,15 +1,14 @@
 @extends('layouts.app')
 
 @section('title', 'My Study Plan')
-@section('meta_description', 'A semester study plan with dynamic SKS calculation, status tracking, save, print, and CSV export.')
+@section('meta_description', 'A semester study plan with status tracking, save, print, and CSV export.')
 
 @section('content')
     @php
-        $initialSks = array_sum(array_column($initialPlan, 'sks'));
-        $maxSks = $studyPlan['max_sks'];
-        $remainingSks = max(0, $maxSks - $initialSks);
-        $workloadHours = round($initialSks * $studyPlan['workload_hours_per_sks'], 1);
-        $progress = $maxSks > 0 ? min(100, round(($initialSks / $maxSks) * 100, 1)) : 0;
+        $initialCourses = count($initialPlan);
+        $maxCourses = $studyPlan['max_courses'];
+        $remainingCourses = max(0, $maxCourses - $initialCourses);
+        $progress = $maxCourses > 0 ? min(100, round(($initialCourses / $maxCourses) * 100, 1)) : 0;
         $initialCodes = array_column($initialPlan, 'code');
         $availableCourses = array_values(array_filter(
             $recommendations,
@@ -18,12 +17,12 @@
         $priorityCounts = collect($studyPlan['statuses'])
             ->mapWithKeys(fn (string $status): array => [$status => collect($initialPlan)->where('status', $status)->count()])
             ->all();
+        $mandatoryCount = collect($initialPlan)->where('category', 'mandatory')->count();
     @endphp
 
     <x-page-hero
-        eyebrow="My study plan"
         title="A semester you can defend."
-        subtitle="Shape a load that makes sense academically and practically. Adjust the courses, track the SKS, and export a copy for your advisor conversation."
+        subtitle="Shape a load that makes sense academically and practically. Adjust the courses, track the status of each choice, and export a copy for your advisor conversation."
     >
         <x-slot:aside>
             <div class="study-plan-hero__actions">
@@ -37,26 +36,26 @@
         <div class="page-shell">
             <div class="study-plan-summary__grid">
                 <div class="plan-summary-stat">
-                    <p class="plan-summary-stat__label">Planned load</p>
+                    <p class="plan-summary-stat__label">Planned courses</p>
                     <p class="plan-summary-stat__value plan-summary-stat__value--accent">
-                        <span data-summary-sks>{{ $initialSks }}</span> SKS
+                        <span data-summary-courses>{{ $initialCourses }}</span>
                     </p>
-                    <p class="plan-summary-stat__meta">of {{ $maxSks }} maximum</p>
+                    <p class="plan-summary-stat__meta">of {{ $maxCourses }} planning limit</p>
                 </div>
                 <div class="plan-summary-stat">
-                    <p class="plan-summary-stat__label">Courses</p>
-                    <p class="plan-summary-stat__value"><span data-summary-courses>{{ count($initialPlan) }}</span></p>
-                    <p class="plan-summary-stat__meta">Priority and planned</p>
+                    <p class="plan-summary-stat__label">Priority choices</p>
+                    <p class="plan-summary-stat__value"><span data-summary-priority>{{ $priorityCounts['Priority'] ?? 0 }}</span></p>
+                    <p class="plan-summary-stat__meta">Marked as priority</p>
                 </div>
                 <div class="plan-summary-stat">
-                    <p class="plan-summary-stat__label">Remaining capacity</p>
-                    <p class="plan-summary-stat__value"><span data-summary-remaining>{{ $remainingSks }}</span> SKS</p>
-                    <p class="plan-summary-stat__meta">Remaining to the {{ $maxSks }} SKS limit</p>
+                    <p class="plan-summary-stat__label">Remaining slots</p>
+                    <p class="plan-summary-stat__value"><span data-summary-remaining>{{ $remainingCourses }}</span></p>
+                    <p class="plan-summary-stat__meta">Before the {{ $maxCourses }}-course limit</p>
                 </div>
                 <div class="plan-summary-stat">
-                    <p class="plan-summary-stat__label">Career alignment</p>
-                    <p class="plan-summary-stat__value plan-summary-stat__value--accent">{{ $studyPlan['career_alignment'] }}%</p>
-                    <p class="plan-summary-stat__meta">Illustrative profile match</p>
+                    <p class="plan-summary-stat__label">Mandatory courses</p>
+                    <p class="plan-summary-stat__value plan-summary-stat__value--accent"><span data-summary-mandatory>{{ $mandatoryCount }}</span></p>
+                    <p class="plan-summary-stat__meta">Required by the curriculum</p>
                 </div>
             </div>
         </div>
@@ -68,7 +67,7 @@
                 <div class="plan-main">
                     <div class="plan-toolbar">
                         <p class="plan-toolbar__meta" data-plan-state aria-live="polite">
-                            Plan stored in this browser only.
+                            No unsaved changes.
                         </p>
                         <div class="plan-toolbar__actions">
                             <x-button type="button" variant="ghost" size="sm" icon="refresh" data-plan-reset>Reset plan</x-button>
@@ -80,20 +79,20 @@
                         <div class="plan-table-wrap">
                             <table class="plan-table">
                                 <caption class="visually-hidden" id="plan-table-title">
-                                    Illustrative semester six study plan
+                                    Semester study plan
                                 </caption>
                                 <thead>
                                     <tr>
                                         <th scope="col">Course</th>
                                         <th scope="col">Code</th>
-                                        <th scope="col">SKS</th>
+                                        <th scope="col">Semester</th>
                                         <th scope="col">Status</th>
                                         <th scope="col"><span class="visually-hidden">Actions</span></th>
                                     </tr>
                                 </thead>
                                 <tbody data-plan-body>
                                     @foreach ($initialPlan as $course)
-                                        <tr data-plan-row data-code="{{ $course['code'] }}" data-sks="{{ $course['sks'] }}">
+                                        <tr data-plan-row data-code="{{ $course['code'] }}">
                                             <td class="plan-table__course" data-label="Course">
                                                 <div class="plan-course-cell">
                                                     <span class="plan-course-cell__index" aria-hidden="true">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
@@ -104,7 +103,7 @@
                                                 </div>
                                             </td>
                                             <td data-label="Code"><span class="plan-code">{{ $course['code'] }}</span></td>
-                                            <td data-label="SKS"><span class="plan-sks">{{ $course['sks'] }} SKS</span></td>
+                                            <td data-label="Semester"><span class="plan-sks">{{ $course['semester'] ? 'Semester '.$course['semester'] : '—' }}</span></td>
                                             <td data-label="Status">
                                                 <select class="form-select status-select" aria-label="Status for {{ $course['name'] }}" data-plan-status>
                                                     @foreach ($studyPlan['statuses'] as $status)
@@ -135,13 +134,28 @@
                         <div class="plan-footer">
                             <p class="plan-footer__copy">
                                 <span data-plan-count>{{ count($initialPlan) }} courses</span> ·
-                                <span data-plan-note>Plan stored in this browser only.</span>
+                                <span data-plan-note>No unsaved changes.</span>
                             </p>
-                            <p class="plan-footer__total">Total <span data-plan-total>{{ $initialSks }} SKS</span></p>
+                            <p class="plan-footer__total">Total <span data-plan-total>{{ count($initialPlan) }} courses</span></p>
                         </div>
                     </div>
 
-                    <p class="print-only" style="margin-top: 1rem; color: #86868b; font-size: 0.75rem;">
+                    <div class="plan-guidance-panel">
+                        <div class="plan-guidance-panel__head">
+                            <h2 class="plan-side__title">Guidance</h2>
+                            <p class="plan-guidance-panel__meta">Checks to make before you save.</p>
+                        </div>
+                        <div class="plan-guidance">
+                            @foreach ($studyPlan['guidance'] as $guidance)
+                                <span class="plan-guidance__item">
+                                    <x-icon name="check-circle" :size="12" />
+                                    {{ $guidance }}
+                                </span>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <p class="print-only" style="margin-top: 1rem; color: #6f6f74; font-size: 0.75rem;">
                         Pathway · semester study plan · generated {{ now()->format('j F Y') }}.
                     </p>
                 </div>
@@ -150,38 +164,38 @@
                     <div class="plan-side">
                         <div class="plan-side__head">
                             <h2 class="plan-side__title">Semester load</h2>
-                            <span class="plan-side__value"><span data-side-sks>{{ $initialSks }}</span>/{{ $maxSks }} SKS</span>
+                            <span class="plan-side__value"><span data-side-courses>{{ $initialCourses }}</span>/{{ $maxCourses }} courses</span>
                         </div>
-                        <p class="plan-side__copy">Keep the load at or below {{ $maxSks }} SKS and leave room for project work.</p>
+                        <p class="plan-side__copy">Keep the plan at or below {{ $maxCourses }} courses and leave room for project work.</p>
                         <div class="plan-side__meter">
                             <div
                                 class="sks-meter"
                                 role="progressbar"
-                                aria-label="Planned SKS"
+                                aria-label="Planned courses"
                                 aria-valuemin="0"
-                                aria-valuemax="{{ $maxSks }}"
-                                aria-valuenow="{{ $initialSks }}"
-                                data-sks-meter
+                                aria-valuemax="{{ $maxCourses }}"
+                                aria-valuenow="{{ $initialCourses }}"
+                                data-course-meter
                             >
-                                <span class="sks-meter__fill" style="--sks-progress: {{ $progress }}%" data-sks-fill></span>
+                                <span class="sks-meter__fill" style="--sks-progress: {{ $progress }}%" data-course-fill></span>
                             </div>
                             <div class="plan-side__meter-meta">
-                                <span>0 SKS</span>
-                                <span>{{ $maxSks }} SKS</span>
+                                <span>0 courses</span>
+                                <span>{{ $maxCourses }} courses</span>
                             </div>
                         </div>
                     </div>
 
                     <div class="plan-side">
                         <div class="plan-side__head">
-                            <h2 class="plan-side__title">Workload estimate</h2>
-                            <span class="plan-side__value"><span data-workload-hours>{{ $workloadHours }}</span> hrs</span>
+                            <h2 class="plan-side__title">Status mix</h2>
+                            <span class="plan-side__value"><span data-status-count>{{ $initialCourses }}</span> courses</span>
                         </div>
-                        <p class="plan-side__copy">A rough weekly estimate at {{ $studyPlan['workload_hours_per_sks'] }} hour per SKS.</p>
-                        <div class="workload-bar" aria-hidden="true" data-workload-bar></div>
+                        <p class="plan-side__copy">The distribution of planned, priority, and backup choices.</p>
+                        <div class="workload-bar" aria-hidden="true" data-status-bar></div>
                         <div class="plan-side__meter-meta">
-                            <span>Weekly workload</span>
-                            <span>Planning estimate</span>
+                            <span>Planned · Priority · Backup</span>
+                            <span>Status mix</span>
                         </div>
                     </div>
 
@@ -211,7 +225,7 @@
                                 <div class="course-picker__item" data-picker-item data-code="{{ $course['code'] }}">
                                     <div class="course-picker__main">
                                         <p class="course-picker__name">{{ $course['name'] }}</p>
-                                        <p class="course-picker__meta">{{ $course['code'] }} · {{ $course['sks'] }} SKS · {{ $course['focus'] }}</p>
+                                        <p class="course-picker__meta">{{ $course['code'] }} · {{ $course['focus'] }}</p>
                                     </div>
                                     <x-button
                                         type="button"
@@ -229,17 +243,6 @@
                         </div>
                     </div>
 
-                    <div class="plan-side">
-                        <h2 class="plan-side__title">Guidance</h2>
-                        <div class="plan-guidance">
-                            @foreach ($studyPlan['guidance'] as $guidance)
-                                <span class="plan-guidance__item">
-                                    <x-icon name="check-circle" :size="12" />
-                                    {{ $guidance }}
-                                </span>
-                            @endforeach
-                        </div>
-                    </div>
                 </aside>
             </div>
         </div>
@@ -263,14 +266,14 @@
             <div class="dialog-header">
                 <div>
                     <h2 class="dialog-title" id="reset-plan-dialog-title">Reset the study plan?</h2>
-                    <p class="dialog-description">This restores the starting plan and removes any changes saved in this browser.</p>
+                    <p class="dialog-description">This restores the last saved plan and removes any changes you have made since.</p>
                 </div>
                 <button type="button" class="dialog-close" aria-label="Close reset dialog" data-dialog-close>
                     <x-icon name="close" :size="18" />
                 </button>
             </div>
             <div class="dialog-body">
-                <p class="body-copy">This only resets the plan saved in this browser.</p>
+                <p class="body-copy">This only resets your study plan.</p>
             </div>
             <div class="dialog-footer">
                 <x-button type="button" variant="secondary" data-dialog-close>Keep my plan</x-button>
@@ -285,9 +288,11 @@
         'recommendations' => $recommendations,
         'initialPlan' => $initialPlan,
         'studyPlan' => [
-            'max_sks' => $studyPlan['max_sks'],
+            'max_courses' => $studyPlan['max_courses'],
             'statuses' => $studyPlan['statuses'],
-            'workload_hours_per_sks' => $studyPlan['workload_hours_per_sks'],
+        ],
+        'routes' => [
+            'studyPlanUpdate' => route('study-plan.update'),
         ],
     ]" />
 @endpush
