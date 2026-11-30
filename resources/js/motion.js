@@ -1,26 +1,3 @@
-const REVEAL_SELECTORS = [
-    '.section-intro',
-    '.academic-overview__head',
-    '.academic-metrics > .academic-metric',
-    '.preview-list > .preview-course',
-    '.recommendations-toolbar',
-    '.recommendation-summary__grid > .summary-stat',
-    '.recommendations-next',
-    '.study-plan-summary__grid > .plan-summary-stat',
-    '.plan-toolbar',
-    '.plan-table-panel',
-    '.plan-sidebar > .plan-side',
-    '.pathway-explorer',
-    '.pathway-lower > *',
-    '.profile-aside > .profile-aside__panel',
-    '.form-section',
-    '.insight-section__intro',
-    '.insight-section__visual',
-    '.methodology__item',
-    '.closing-cta__inner > *',
-    '.site-footer__main > *',
-];
-
 const numberFrames = new WeakMap();
 const numberValues = new WeakMap();
 
@@ -47,7 +24,8 @@ export function animateNumber(element, value, { duration = 480, decimals = 0, fo
         return;
     }
 
-    const from = numberValues.get(element) ?? 0;
+    const current = Number.parseFloat((element.textContent ?? '').replace(/,/g, ''));
+    const from = numberValues.get(element) ?? (Number.isFinite(current) ? current : 0);
     numberValues.set(element, target);
 
     const apply = (current) => {
@@ -120,61 +98,6 @@ function initScrollChrome() {
     update();
 }
 
-function initReveal() {
-    if (prefersReducedMotion() || typeof window.IntersectionObserver !== 'function') {
-        return;
-    }
-
-    const groups = new Map();
-
-    REVEAL_SELECTORS.forEach((selector) => {
-        document.querySelectorAll(selector).forEach((element) => {
-            if (element.closest('dialog, .print-only')) {
-                return;
-            }
-
-            const parent = element.parentElement;
-
-            if (!parent) {
-                return;
-            }
-
-            if (!groups.has(parent)) {
-                groups.set(parent, []);
-            }
-
-            groups.get(parent).push(element);
-        });
-    });
-
-    if (groups.size === 0) {
-        return;
-    }
-
-    const observer = new IntersectionObserver(
-        (entries) => {
-            entries.forEach((entry) => {
-                if (!entry.isIntersecting) {
-                    return;
-                }
-
-                entry.target.classList.add('is-revealed');
-                observer.unobserve(entry.target);
-            });
-        },
-        { rootMargin: '0px 0px -6% 0px', threshold: 0.08 },
-    );
-
-    groups.forEach((elements) => {
-        elements.forEach((element, index) => {
-            element.setAttribute('data-reveal', '');
-            element.style.setProperty('--reveal-delay', `${Math.min(index, 5) * 60}ms`);
-            observer.observe(element);
-        });
-    });
-}
-
 export function initMotion() {
     initScrollChrome();
-    initReveal();
 }

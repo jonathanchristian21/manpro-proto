@@ -10,10 +10,11 @@ export function initPathways() {
     }
 
     const nodeElements = Array.from(document.querySelectorAll('[data-pathway-node]'));
-    const connectionElements = Array.from(document.querySelectorAll('[data-connection-from]'));
     const filterButtons = Array.from(document.querySelectorAll('[data-pathway-filter]'));
     const count = document.querySelector('[data-pathway-count]');
     const scroll = document.querySelector('[data-pathway-scroll]');
+    const scrollFrame = document.querySelector('[data-pathway-scroll-frame]');
+    const scrollHint = document.querySelector('[data-pathway-scroll-hint]');
     const detail = document.querySelector('[data-pathway-detail]');
     const detailCode = document.querySelector('[data-detail-code]');
     const detailTitle = document.querySelector('[data-detail-title]');
@@ -26,7 +27,7 @@ export function initPathways() {
     const recommendationCodes = new Set(data.recommendationCodes ?? []);
 
     let activeFilter = 'all';
-    let selectedId = data.pathways?.selected_course ?? nodeElements.find((node) => node.classList.contains('is-selected'))?.dataset.nodeId;
+    let selectedId = null;
 
     const matchesFilter = (node) => {
         if (activeFilter === 'all') {
@@ -34,6 +35,19 @@ export function initPathways() {
         }
 
         return (node.dataset.categories ?? '').split(/\s+/).filter(Boolean).includes(activeFilter);
+    };
+
+    const syncScrollHint = () => {
+        if (!scroll || !scrollFrame) {
+            return;
+        }
+
+        const remaining = scroll.scrollWidth - scroll.clientWidth - scroll.scrollLeft;
+        scrollFrame.classList.toggle('can-scroll-right', remaining > 2);
+
+        if (scrollHint) {
+            scrollHint.hidden = remaining <= 2;
+        }
     };
 
     const applyState = () => {
@@ -47,15 +61,6 @@ export function initPathways() {
             node.classList.toggle('is-dimmed', !isMatch);
             node.classList.toggle('is-selected', isSelected);
             node.setAttribute('aria-pressed', String(isSelected));
-        });
-
-        connectionElements.forEach((connection) => {
-            const isDimmed = dimmed.get(connection.dataset.connectionFrom) || dimmed.get(connection.dataset.connectionTo);
-            const isActive = !isDimmed
-                && (connection.dataset.connectionFrom === selectedId || connection.dataset.connectionTo === selectedId);
-
-            connection.classList.toggle('is-dimmed', Boolean(isDimmed));
-            connection.classList.toggle('is-active', isActive);
         });
 
         if (count) {
@@ -74,7 +79,7 @@ export function initPathways() {
         }
 
         if (detailCode) {
-            detailCode.textContent = node.code;
+            detailCode.textContent = '';
         }
 
         if (detailTitle) {
@@ -87,17 +92,18 @@ export function initPathways() {
 
         if (detailSemester) {
             detailSemester.textContent = `Semester ${node.semester}`;
+            detailSemester.hidden = false;
         }
 
         if (detailNext) {
-            detailNext.innerHTML = node.next_courses.length > 0
-                ? node.next_courses.map((course) => `<span class="tag">${escapeHtml(course)}</span>`).join('')
-                : '<span class="tag">No mapped next course</span>';
+            detailNext.innerHTML = `<span class="tag">${escapeHtml(node.category_label)}</span>`;
         }
 
         if (detailLink) {
             const base = data.routes?.recommendations ?? '/recommendations';
             detailLink.href = recommendationCodes.has(node.code) ? `${base}#${encodeURIComponent(node.code)}` : base;
+            detailLink.removeAttribute('aria-disabled');
+            detailLink.removeAttribute('tabindex');
         }
 
         if (animate && !prefersReducedMotion()) {
@@ -108,6 +114,38 @@ export function initPathways() {
                 ],
                 { duration: 280, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
             );
+        }
+    };
+
+    const resetSelection = () => {
+        selectedId = null;
+        applyState();
+
+        if (detailCode) {
+            detailCode.textContent = '';
+        }
+
+        if (detailTitle) {
+            detailTitle.textContent = 'Select a course';
+        }
+
+        if (detailDescription) {
+            detailDescription.textContent = 'Click a course in the map to see its curriculum context.';
+        }
+
+        if (detailSemester) {
+            detailSemester.textContent = '';
+            detailSemester.hidden = true;
+        }
+
+        if (detailNext) {
+            detailNext.innerHTML = '<span class="tag">Select a course to see its category.</span>';
+        }
+
+        if (detailLink) {
+            detailLink.href = data.routes?.recommendations ?? '/recommendations';
+            detailLink.setAttribute('aria-disabled', 'true');
+            detailLink.setAttribute('tabindex', '-1');
         }
     };
 
@@ -139,6 +177,14 @@ export function initPathways() {
         });
     });
 
+    canvas.addEventListener('click', (event) => {
+        if (event.target.closest('[data-pathway-node]')) {
+            return;
+        }
+
+        resetSelection();
+    });
+
     filterButtons.forEach((button) => {
         button.addEventListener('click', () => {
             activeFilter = button.dataset.pathwayFilter;
@@ -149,6 +195,9 @@ export function initPathways() {
         });
     });
 
+    scroll?.addEventListener('scroll', syncScrollHint, { passive: true });
+    window.addEventListener('resize', syncScrollHint);
+
     applyState();
-    updateDetail(selectedId);
+    syncScrollHint();
 }

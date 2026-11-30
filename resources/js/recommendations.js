@@ -44,6 +44,7 @@ export function initRecommendations() {
     const courseDialogSubtitle = document.querySelector('[data-course-dialog-subtitle]');
     const courseDialogBody = document.querySelector('[data-course-dialog-body]');
     const courseDialogAdd = document.querySelector('[data-course-dialog-add]');
+    const planRoute = data.routes?.studyPlanUpdate ?? '/study-plan';
 
     let plan = resolvePlan(data);
     let activeFilter = 'all';
@@ -81,7 +82,7 @@ export function initRecommendations() {
         }
     };
 
-    const handleAdd = (code) => {
+    const handleAdd = async (code) => {
         const course = courseMap.get(code);
 
         if (!course) {
@@ -98,6 +99,7 @@ export function initRecommendations() {
             return;
         }
 
+        const previousPlan = plan;
         const result = addCourse(plan, code);
 
         if (!result.added) {
@@ -105,7 +107,20 @@ export function initRecommendations() {
         }
 
         plan = result.plan;
-        const saved = savePlan(plan);
+
+        try {
+            await savePlan(plan, planRoute);
+        } catch (error) {
+            plan = previousPlan;
+
+            toast({
+                title: 'Could not save the study plan',
+                message: error.message,
+                tone: 'error',
+            });
+
+            return;
+        }
 
         syncAddButtons();
         confirmButton(document.querySelector(`[data-add-to-plan="${code}"]`));
@@ -116,8 +131,8 @@ export function initRecommendations() {
 
         toast({
             title: 'Added to your study plan',
-            message: `${course.name} · ${course.sks} SKS. ${saved ? 'Stored in this browser only.' : 'Local storage is unavailable, so this change is page-only.'}`,
-            tone: saved ? 'default' : 'error',
+            message: `${course.name} was added to your study plan.`,
+            tone: 'default',
         });
     };
 
@@ -272,7 +287,6 @@ export function initRecommendations() {
                                 <th scope="col">
                                     <span class="compare-course-head">
                                         <strong>${escapeHtml(course.name)}</strong>
-                                        <span>${escapeHtml(course.code)}</span>
                                     </span>
                                 </th>
                             `,
@@ -283,14 +297,12 @@ export function initRecommendations() {
         `;
 
         const rows = [
-            ['SKS', (course) => `${course.sks} SKS`],
+            ['Semester', (course) => `Semester ${course.semester}`],
             ['Priority', (course) => course.priority],
-            ['Profile match', (course) => `${course.match}%`],
+            ['Curriculum fit', (course) => `${course.match}%`],
             ['Category', (course) => course.category_label],
-            ['Offered', (course) => course.offered],
-            ['Format', (course) => course.format],
-            ['Prerequisite', (course) => course.prerequisite_summary],
             ['Focus', (course) => course.focus],
+            ['Signal', (course) => course.signal],
         ];
 
         const body = rows
@@ -316,7 +328,8 @@ export function initRecommendations() {
         openDialog(compareDialog);
     });
 
-    compareAddAll?.addEventListener('click', () => {
+    compareAddAll?.addEventListener('click', async () => {
+        const previousPlan = plan;
         let added = 0;
 
         compare.forEach((code) => {
@@ -336,15 +349,33 @@ export function initRecommendations() {
                 message: 'Every compared course is already in the study plan.',
                 tone: 'info',
             });
-        } else {
-            const saved = savePlan(plan);
-            syncAddButtons();
-            toast({
-                title: 'Added to your study plan',
-                message: `${added} course${added === 1 ? '' : 's'} added. ${saved ? 'Stored in this browser only.' : 'Local storage is unavailable, so this change is page-only.'}`,
-                tone: saved ? 'default' : 'error',
-            });
+
+            closeDialog(compareDialog);
+
+            return;
         }
+
+        try {
+            await savePlan(plan, planRoute);
+        } catch (error) {
+            plan = previousPlan;
+
+            toast({
+                title: 'Could not save the study plan',
+                message: error.message,
+                tone: 'error',
+            });
+
+            return;
+        }
+
+        syncAddButtons();
+
+        toast({
+            title: 'Added to your study plan',
+            message: `${added} course${added === 1 ? '' : 's'} added to your study plan.`,
+            tone: 'default',
+        });
 
         closeDialog(compareDialog);
     });
@@ -363,20 +394,19 @@ export function initRecommendations() {
         }
 
         if (courseDialogSubtitle) {
-            courseDialogSubtitle.textContent = `${course.code} · ${course.category_label} · ${course.sks} SKS`;
+            courseDialogSubtitle.textContent = `${course.category_label} · Semester ${course.semester}`;
         }
 
         if (courseDialogBody) {
             courseDialogBody.innerHTML = `
                 <div class="dialog-course-summary">
                     <div class="dialog-course-summary__meta">
-                        <span class="tag tag-code">${escapeHtml(course.code)}</span>
                         <span class="tag">${escapeHtml(course.category_label)}</span>
                         <span class="priority priority-${escapeHtml(course.priority.toLowerCase())}">
                             <span class="priority__dot" aria-hidden="true"></span>
                             ${escapeHtml(course.priority)} priority
                         </span>
-                        <span class="tag">${course.sks} SKS</span>
+                        <span class="tag">Semester ${course.semester}</span>
                     </div>
                     <p class="dialog-course-summary__description">${escapeHtml(course.description)}</p>
                     <div class="dialog-course-summary__grid">
@@ -385,24 +415,16 @@ export function initRecommendations() {
                             <p class="detail-block__copy">${escapeHtml(course.focus)}</p>
                         </div>
                         <div class="detail-block">
-                            <p class="detail-block__title">Career relevance</p>
+                            <p class="detail-block__title">Curriculum fit</p>
+                            <p class="detail-block__copy">${course.match}% based on your profile and curriculum position.</p>
+                        </div>
+                        <div class="detail-block">
+                            <p class="detail-block__title">Interest relevance</p>
                             <p class="detail-block__copy">${escapeHtml(course.career_relevance)}</p>
                         </div>
                         <div class="detail-block">
-                            <p class="detail-block__title">Offered</p>
-                            <p class="detail-block__copy">${escapeHtml(course.offered)} · ${escapeHtml(course.format)}</p>
-                        </div>
-                        <div class="detail-block">
-                            <p class="detail-block__title">Prerequisite</p>
-                            <p class="detail-block__copy">${escapeHtml(course.prerequisite_summary)}</p>
-                        </div>
-                        <div class="detail-block">
-                            <p class="detail-block__title">Next courses</p>
-                            <div class="detail-inline-list">
-                                ${course.next_courses.length > 0
-                                    ? course.next_courses.map((nextCourse) => `<span class="tag">${escapeHtml(nextCourse)}</span>`).join('')
-                                    : '<span class="tag">No mapped next course</span>'}
-                            </div>
+                            <p class="detail-block__title">Signal</p>
+                            <p class="detail-block__copy">${escapeHtml(course.signal)}</p>
                         </div>
                     </div>
                 </div>

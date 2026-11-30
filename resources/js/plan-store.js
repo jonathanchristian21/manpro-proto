@@ -1,41 +1,26 @@
-const STORAGE_KEY = 'pathway.demo.plan.v2';
+const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 
-export function readSavedPlan() {
-    try {
-        const raw = window.localStorage.getItem(STORAGE_KEY);
+export function savePlan(entries, route) {
+    return fetch(route ?? '/study-plan', {
+        method: 'PUT',
+        headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': csrfToken(),
+        },
+        body: JSON.stringify({ items: entries }),
+    }).then(async (response) => {
+        if (!response.ok) {
+            const error = await response.json().catch(() => null);
+            const message = error?.errors
+                ? Object.values(error.errors).flat()[0]
+                : error?.message ?? 'The study plan could not be saved.';
 
-        if (!raw) {
-            return null;
+            throw new Error(message);
         }
 
-        const parsed = JSON.parse(raw);
-
-        return Array.isArray(parsed) ? parsed : null;
-    } catch (error) {
-        return null;
-    }
-}
-
-export function hasSavedPlan() {
-    return readSavedPlan() !== null;
-}
-
-export function savePlan(entries) {
-    try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
-
-        return true;
-    } catch (error) {
-        return false;
-    }
-}
-
-export function clearSavedPlan() {
-    try {
-        window.localStorage.removeItem(STORAGE_KEY);
-    } catch (error) {
-        // Storage can be unavailable in private browsing contexts.
-    }
+        return response.json();
+    });
 }
 
 export function initialEntries(initialPlan) {
@@ -43,12 +28,13 @@ export function initialEntries(initialPlan) {
 }
 
 export function resolvePlan(pageData) {
-    const allowedCodes = new Set((pageData.recommendations ?? []).map((course) => course.code));
+    const allowedCodes = new Set([
+        ...(pageData.recommendations ?? []).map((course) => course.code),
+        ...(pageData.initialPlan ?? []).map((course) => course.code),
+    ]);
     const statuses = new Set(pageData.studyPlan?.statuses ?? ['Planned', 'Priority', 'Backup']);
-    const saved = readSavedPlan();
-    const source = saved ?? initialEntries(pageData.initialPlan);
 
-    return source
+    return initialEntries(pageData.initialPlan)
         .filter((entry) => entry && typeof entry.code === 'string' && allowedCodes.has(entry.code))
         .map((entry) => ({
             code: entry.code,
