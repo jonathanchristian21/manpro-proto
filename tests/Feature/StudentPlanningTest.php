@@ -7,6 +7,7 @@ use App\Models\Curriculum;
 use App\Models\CurriculumCourse;
 use App\Models\StudentProfile;
 use App\Models\StudyProgram;
+use App\Services\AcademicPlanService;
 use App\Services\StudentProfileService;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,9 +22,10 @@ class StudentPlanningTest extends TestCase
         parent::setUp();
 
         $this->withoutMiddleware(PreventRequestForgery::class);
+        $this->withoutVite();
     }
 
-    public function test_visiting_the_profile_creates_a_database_profile_for_the_default_program(): void
+    public function test_a_new_profile_has_no_program_and_requires_selection_to_open_recommendations(): void
     {
         $program = StudyProgram::factory()->create([
             'code' => 'BIS',
@@ -32,13 +34,52 @@ class StudentPlanningTest extends TestCase
 
         $this->get('/profile')
             ->assertOk()
-            ->assertSee('Business Information System');
+            ->assertSee('Choose your study program');
 
         $profile = StudentProfile::query()->firstOrFail();
 
-        $this->assertSame($program->id, $profile->study_program_id);
+        $this->assertNull($profile->study_program_id);
         $this->assertSame(1, $profile->current_semester);
         $this->assertNull($profile->name);
+
+        $this->get('/recommendations')
+            ->assertOk()
+            ->assertSee('data-recommendations-setup-dialog')
+            ->assertSee(route('profile').'#study-program')
+            ->assertDontSee('data-recommendation-list');
+
+        $this->putJson(route('profile.update'), [
+            'study_program_id' => $program->id,
+            'current_semester' => 1,
+        ])->assertOk();
+        $this->get('/recommendations')->assertOk()->assertDontSee('data-recommendations-setup-dialog');
+
+        $this->putJson(route('profile.update'), [
+            'study_program_id' => null,
+            'current_semester' => 1,
+        ])->assertOk();
+        $this->get('/recommendations')->assertOk()->assertSee('data-recommendations-setup-dialog');
+    }
+
+    public function test_a_recommended_course_can_be_marked_taken_and_undone(): void
+    {
+        [, , $course] = $this->academicContext();
+        $otherCourse = Course::factory()->create();
+
+        $this->post(route('recommendations.complete-course', $otherCourse))->assertNotFound();
+        $this->post(route('recommendations.complete-course', $course))
+            ->assertRedirect(route('recommendations').'#recommendation-list-title');
+
+        $entry = app(StudentProfileService::class)->current()->courses()->sole();
+        $this->assertSame('N/G', $entry->grade);
+        $this->get('/recommendations')->assertOk()
+            ->assertSee('Undo')
+            ->assertDontSee('Already taken');
+
+        $this->delete(route('recommendations.undo-completed-course', $entry->id))
+            ->assertRedirect(route('recommendations').'#recommendation-list-title');
+        $this->assertDatabaseMissing('student_courses', ['id' => $entry->id]);
+        $this->get('/recommendations')->assertSee('Already taken');
     }
 
     public function test_profile_update_persists_courses_interests_and_experience(): void
@@ -150,6 +191,34 @@ class StudentPlanningTest extends TestCase
             ->assertDontSee($completedCourse->name);
     }
 
+    public function test_survey_support_only_changes_ranking_within_the_students_curriculum(): void
+    {
+        [$program, $curriculum, $course] = $this->academicContext();
+        $alternative = Course::factory()->create([
+            'code' => 'BIS202',
+            'name' => 'Introduction to Business Systems',
+        ]);
+        CurriculumCourse::factory()->create([
+            'curriculum_id' => $curriculum->id,
+            'course_id' => $alternative->id,
+            'recommended_semester' => 1,
+            'course_category' => 'mandatory',
+        ]);
+        $profile = app(StudentProfileService::class)->current();
+        $plan = app(AcademicPlanService::class);
+        config(['pathway.survey_course_support' => ['INF' => [$alternative->code => 3]]]);
+        $baseline = $plan->recommendations($profile);
+
+        $this->assertSame([$course->code, $alternative->code], array_column($baseline, 'code'));
+
+        config(['pathway.survey_course_support' => [$program->code => [$alternative->code => 3, 'OUTSIDE' => 5]]]);
+        $ranked = $plan->recommendations($profile);
+
+        $this->assertSame([$alternative->code, $course->code], array_column($ranked, 'code'));
+        $this->assertStringContainsString('3 survey transcripts', $ranked[0]['explanation']);
+        $this->assertSame($baseline[0], $ranked[1]);
+    }
+
     /**
      * @return array{0: StudyProgram, 1: Curriculum, 2: Course}
      */
@@ -172,7 +241,10 @@ class StudentPlanningTest extends TestCase
             'curriculum_id' => $curriculum->id,
             'course_id' => $course->id,
             'recommended_semester' => 1,
+            'course_category' => 'mandatory',
         ]);
+
+        app(StudentProfileService::class)->current()->update(['study_program_id' => $program->id]);
 
         return [$program, $curriculum, $course];
     }

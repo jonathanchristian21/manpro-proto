@@ -40,6 +40,12 @@ class PageController extends Controller
     {
         $profile = $this->profiles->current();
 
+        if (! $profile->study_program_id) {
+            return $this->page('recommendations-setup', [
+                'profileUrl' => route('profile').'#study-program',
+            ], $profile);
+        }
+
         return $this->page('recommendations', $this->plan->recommendationsPage($profile), $profile);
     }
 

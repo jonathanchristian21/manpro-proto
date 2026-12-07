@@ -18,7 +18,8 @@ class PathwayService
     public function build(StudentProfile $profile): array
     {
         $assignments = $this->curriculum->assignments($profile);
-        $curriculum = $this->curriculum->activeCurriculum($profile);
+        $programName = $profile->studyProgram?->name ?? 'Choose a study program';
+        $curriculumName = $profile->studyProgram ? 'Kurikulum '.$programName : 'No active curriculum';
         $maxSemester = max(8, (int) $assignments->max('recommended_semester'));
 
         $bySemester = $assignments->groupBy('recommended_semester');
@@ -26,14 +27,14 @@ class PathwayService
 
         foreach ($bySemester as $semester => $semesterAssignments) {
             foreach ($semesterAssignments->values() as $lane => $assignment) {
-                $nodes[] = $this->node($assignment, (int) $semester, $lane, $profile->studyProgram->name);
+                $nodes[] = $this->node($assignment, (int) $semester, $lane, $programName);
             }
         }
 
         $recommendations = $this->plan->recommendations($profile);
 
         return [
-            'label' => 'Kurikulum '.$profile->studyProgram->name,
+            'label' => $curriculumName,
             'filters' => $this->plan->filters(),
             'semesters' => collect(range(1, $maxSemester))
                 ->map(fn (int $semester): array => [
@@ -51,8 +52,8 @@ class PathwayService
                 'semesters' => count($bySemester),
             ],
             'recommendation_codes' => array_column($recommendations, 'code'),
-            'curriculum' => 'Kurikulum '.$profile->studyProgram->name,
-            'program' => $profile->studyProgram->name,
+            'curriculum' => $curriculumName,
+            'program' => $programName,
         ];
     }
 

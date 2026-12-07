@@ -61,9 +61,18 @@ class AcademicPlanService
         $historyTokens = $this->tokens($profile->courses
             ->map(fn ($course): string => $course->course->name)
             ->implode(' '));
+        $surveySupport = config('pathway.survey_course_support')[$profile->studyProgram->code] ?? [];
 
         return $target
-            ->map(fn (CurriculumCourse $assignment): array => $this->recommendation($assignment, $targetSemester, $interestTokens, $historyTokens, $curriculum, $profile))
+            ->map(fn (CurriculumCourse $assignment): array => $this->recommendation(
+                $assignment,
+                $targetSemester,
+                $interestTokens,
+                $historyTokens,
+                $curriculum,
+                $profile,
+                $surveySupport[$assignment->course->code] ?? 0,
+            ))
             ->sort(fn (array $first, array $second): int => [$second['match'], $first['semester'], $first['name']] <=> [$first['match'], $second['semester'], $second['name']])
             ->take($limit)
             ->values()
@@ -231,7 +240,7 @@ class AcademicPlanService
             'defaults' => [
                 'name' => $profile->name,
                 'study_program_id' => $profile->study_program_id,
-                'study_program' => $profile->studyProgram->name,
+                'study_program' => $profile->studyProgram?->name,
                 'current_semester' => $profile->current_semester,
                 'academic_year' => $profile->academic_year,
                 'cohort_year' => $profile->cohort_year,
@@ -251,7 +260,7 @@ class AcademicPlanService
             'experience_types' => config('pathway.profile.experience_types', []),
             'experience_months' => config('pathway.profile.experience_months', []),
             'experience_years' => config('pathway.profile.experience_years', []),
-            'catalog' => $this->catalog($profile->studyProgram),
+            'catalog' => $profile->studyProgram ? $this->catalog($profile->studyProgram) : [],
             'catalog_url' => route('study-programs.courses', ['studyProgram' => '__PROGRAM__']),
         ];
     }
@@ -341,7 +350,7 @@ class AcademicPlanService
                     'label' => 'Current semester',
                     'value' => str_pad((string) $profile->current_semester, 2, '0', STR_PAD_LEFT),
                     'unit' => null,
-                    'note' => $profile->studyProgram->name,
+                    'note' => $profile->studyProgram?->name ?? 'Choose a study program',
                     'progress' => null,
                 ],
                 [
@@ -380,12 +389,12 @@ class AcademicPlanService
             'name' => $profile->displayName(),
             'first_name' => $profile->name ? Str::before($profile->name, ' ') : 'You',
             'initials' => $profile->initials(),
-            'program' => $program->name,
-            'faculty' => $program->faculty?->name,
+            'program' => $program?->name ?? 'Choose a study program',
+            'faculty' => $program?->faculty?->name,
             'cohort_year' => $profile->cohort_year,
             'semester' => $profile->current_semester,
             'gpa' => $profile->gpa !== null ? number_format((float) $profile->gpa, 2) : null,
-            'curriculum' => $program->activeCurriculum?->name ?? 'No active curriculum',
+            'curriculum' => $program?->activeCurriculum?->name ?? 'No active curriculum',
         ];
     }
 
@@ -442,6 +451,7 @@ class AcademicPlanService
         array $historyTokens,
         ?Curriculum $curriculum,
         StudentProfile $profile,
+        int $surveyCount,
     ): array {
         $course = $assignment->course;
         $courseTokens = $this->tokens($course->name.' '.$course->code);
@@ -452,6 +462,7 @@ class AcademicPlanService
         $score += min(20, count($interestMatches) * 7);
         $score += min(8, count($historyMatches) * 2);
         $score += max(0, 4 - abs($assignment->recommended_semester - $targetSemester));
+        $score += min(6, $surveyCount * 2);
         $score = min(98, $score);
 
         $priority = match (true) {
@@ -474,7 +485,12 @@ class AcademicPlanService
             $explanation .= ' It connects to coursework you have already recorded.';
         }
 
+        if ($surveyCount > 0) {
+            $explanation .= ' Also recorded in '.$surveyCount.' survey transcripts from this study program.';
+        }
+
         return [
+            'course_id' => $course->id,
             'code' => $course->code,
             'name' => $course->name,
             'priority' => $priority,
@@ -491,7 +507,9 @@ class AcademicPlanService
             'prerequisites' => [],
             'next_courses' => [],
             'skills' => [],
-            'signal' => $historyMatches !== [] ? 'Builds on recorded coursework' : 'Curriculum sequence',
+            'signal' => $surveyCount > 0
+                ? 'Curriculum and survey history'
+                : ($historyMatches !== [] ? 'Builds on recorded coursework' : 'Curriculum sequence'),
             'prerequisite_summary' => 'Not stored in the curriculum database.',
             'program' => $profile->studyProgram->name,
         ];

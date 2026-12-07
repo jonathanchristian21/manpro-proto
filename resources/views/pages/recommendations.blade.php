@@ -53,6 +53,21 @@
         <div class="page-shell">
             <h2 class="visually-hidden" id="recommendation-list-title">Recommended courses</h2>
 
+            @if ($completedCourse = session('completed_course'))
+                <div class="recommendation-actions">
+                    <p role="status">{{ $completedCourse['name'] }} was recorded as taken.</p>
+                    @if ($completedCourse['undo_id'])
+                        <form method="POST" action="{{ route('recommendations.undo-completed-course', $completedCourse['undo_id']) }}">
+                            @csrf
+                            @method('DELETE')
+                            <x-button type="submit" variant="ghost" size="sm">Undo</x-button>
+                        </form>
+                    @endif
+                </div>
+            @elseif (session('recommendation_status'))
+                <p role="status">{{ session('recommendation_status') }}</p>
+            @endif
+
             <div class="recommendations-toolbar">
                 <div class="filter-bar" role="group" aria-label="Filter recommendations">
                     @foreach ($filters as $filter)
@@ -118,6 +133,12 @@
                             >
                                 Add to study plan
                             </x-button>
+                            <form method="POST" action="{{ route('recommendations.complete-course', $course['course_id']) }}">
+                                @csrf
+                                <x-button type="submit" variant="secondary" size="sm" aria-label="Mark {{ $course['name'] }} as already taken">
+                                    Already taken
+                                </x-button>
+                            </form>
                             <x-button
                                 type="button"
                                 variant="secondary"

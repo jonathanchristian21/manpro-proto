@@ -19,6 +19,17 @@ function confirmButton(button) {
 }
 
 export function initRecommendations() {
+    const setupDialog = document.querySelector('[data-recommendations-setup-dialog]');
+
+    if (setupDialog) {
+        setupDialog.addEventListener('close', () => {
+            document.querySelector('[data-recommendations-profile-link]')?.focus();
+        });
+        openDialog(setupDialog);
+
+        return;
+    }
+
     const data = getPageData();
     const list = document.querySelector('[data-recommendation-list]');
 

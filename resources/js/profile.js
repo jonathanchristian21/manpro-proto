@@ -94,7 +94,7 @@ export function initProfile() {
         .join('');
 
     const gradeOptions = (selected) => grades
-        .map(([grade]) => `<option value="${escapeHtml(grade)}" ${grade === selected ? 'selected' : ''}>${escapeHtml(grade)}</option>`)
+        .map(([grade]) => `<option value="${escapeHtml(grade)}" ${grade === selected ? 'selected' : ''}>${grade === 'N/G' ? 'No grade' : escapeHtml(grade)}</option>`)
         .join('');
 
     const updateSnapshot = () => {
@@ -317,6 +317,9 @@ export function initProfile() {
     };
 
     const loadCatalog = async (programId) => {
+        catalog = [];
+        closeSuggestions();
+
         if (!catalogUrl || !programId) {
             return;
         }
@@ -331,9 +334,11 @@ export function initProfile() {
             }
 
             const payload = await response.json();
-            catalog = Array.isArray(payload.courses) ? payload.courses : [];
+            if (programSelect?.value === programId) {
+                catalog = Array.isArray(payload.courses) ? payload.courses : [];
+            }
         } catch (error) {
-            // Keep the current catalog if the request fails; the profile can still be saved.
+            // The profile can still be saved if the catalog cannot be loaded.
         }
     };
 
@@ -625,7 +630,7 @@ export function initProfile() {
 
         const payload = {
             name: form.querySelector('#profile-name')?.value.trim() || null,
-            study_program_id: Number(programSelect?.value),
+            study_program_id: programSelect?.value ? Number(programSelect.value) : null,
             current_semester: Number(semesterSelect?.value),
             academic_year: form.querySelector('#academic-year')?.value || null,
             cohort_year: form.querySelector('#profile-cohort-year')?.value

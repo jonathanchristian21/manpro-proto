@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Course;
 use App\Models\StudyProgram;
 use App\Services\AcademicPlanService;
 use App\Services\StudentProfileService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -24,7 +26,7 @@ class ProfileController extends Controller
 
         $validated = $request->validate([
             'name' => ['nullable', 'string', 'max:255'],
-            'study_program_id' => ['required', 'integer', 'exists:study_programs,id'],
+            'study_program_id' => ['present', 'nullable', 'integer', Rule::exists('study_programs', 'id')->where('is_active', true)],
             'current_semester' => ['required', 'integer', 'between:1,8'],
             'academic_year' => ['nullable', 'string', 'max:20'],
             'cohort_year' => ['nullable', 'integer', 'between:2000,2100'],
@@ -98,5 +100,36 @@ class ProfileController extends Controller
         return response()->json([
             'courses' => $this->plan->catalog($studyProgram),
         ]);
+    }
+
+    public function completeCourse(Course $course): RedirectResponse
+    {
+        $profile = $this->profiles->current();
+
+        if (! $profile->study_program_id) {
+            return redirect()->route('recommendations');
+        }
+
+        abort_unless($this->plan->assignments($profile)->contains('course_id', $course->id), 404);
+
+        $entry = $profile->courses()->firstOrCreate(
+            ['course_id' => $course->id],
+            ['semester_taken' => $profile->current_semester, 'grade' => 'N/G'],
+        );
+
+        return redirect()->to(route('recommendations').'#recommendation-list-title')
+            ->with('completed_course', [
+                'name' => $course->name,
+                'undo_id' => $entry->wasRecentlyCreated ? $entry->id : null,
+            ]);
+    }
+
+    public function undoCompletedCourse(int $entry): RedirectResponse
+    {
+        $profile = $this->profiles->current();
+        $removed = $profile->courses()->whereKey($entry)->where('grade', 'N/G')->delete();
+
+        return redirect()->to(route('recommendations').'#recommendation-list-title')
+            ->with('recommendation_status', $removed ? 'Course marking undone.' : 'The course record has already changed.');
     }
 }

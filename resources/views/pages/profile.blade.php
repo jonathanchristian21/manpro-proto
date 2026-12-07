@@ -125,13 +125,17 @@
                     </div>
                     <div class="field">
                         <label for="study-program" class="form-label">Study program</label>
-                        <select id="study-program" name="study_program_id" class="form-control form-select">
+                        <select id="study-program" name="study_program_id" class="form-control form-select" aria-describedby="study-program-hint">
+                            <option value="" @selected(!$defaults['study_program_id'])>Choose your study program</option>
                             @foreach ($profile['programs'] as $program)
                                 <option value="{{ $program['id'] }}" @selected($program['id'] === $defaults['study_program_id'])>
                                     {{ $program['name'] }}
                                 </option>
                             @endforeach
                         </select>
+                        <p class="form-hint" id="study-program-hint">
+                            Save your study program to open recommendations.
+                        </p>
                     </div>
                     <div class="field">
                         <label for="current-semester" class="form-label">Current semester</label>
@@ -239,7 +243,7 @@
                                     <td>
                                         <select class="form-select grade-select" aria-label="Grade for {{ $course['name'] }}" data-course-grade>
                                             @foreach (array_keys($profile['grades']) as $grade)
-                                                <option value="{{ $grade }}" @selected($grade === $course['grade'])>{{ $grade }}</option>
+                                                <option value="{{ $grade }}" @selected($grade === $course['grade'])>{{ $grade === 'N/G' ? 'No grade' : $grade }}</option>
                                             @endforeach
                                         </select>
                                     </td>

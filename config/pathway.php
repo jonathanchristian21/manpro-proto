@@ -26,6 +26,7 @@ return [
             'D' => 1.0,
             'E' => 0.0,
             'N/A' => null,
+            'N/G' => null,
         ],
         'experience_types' => [
             'Internship',
@@ -39,6 +40,12 @@ return [
         ],
         'experience_years' => range(2022, (int) date('Y') + 1),
     ],
+
+    'survey_course_support' => json_decode(
+        file_get_contents(__DIR__.'/survey-course-support.json'),
+        true,
+        flags: JSON_THROW_ON_ERROR,
+    ),
 
     'study_plan' => [
         'max_courses' => 8,

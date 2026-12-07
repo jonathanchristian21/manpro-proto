@@ -33,7 +33,7 @@ class StudyPlanController extends Controller
             ->whereIn('code', $items->pluck('code'))
             ->pluck('id', 'code');
 
-        $curriculumId = $profile->studyProgram->activeCurriculum?->id;
+        $curriculumId = $profile->studyProgram?->activeCurriculum?->id;
         $allowedIds = $curriculumId
             ? CurriculumCourse::query()
                 ->where('curriculum_id', $curriculumId)

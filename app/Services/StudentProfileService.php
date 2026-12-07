@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\StudentProfile;
-use App\Models\StudyProgram;
 use App\Models\User;
 
 class StudentProfileService
@@ -22,13 +21,9 @@ class StudentProfileService
             return $this->load($profile);
         }
 
-        $program = StudyProgram::query()->where('code', 'BIS')->first()
-            ?? StudyProgram::query()->orderBy('name')->firstOrFail();
-
         $profile = StudentProfile::query()->create([
             'user_id' => $user?->id,
             'name' => $user?->name === 'Test User' ? null : $user?->name,
-            'study_program_id' => $program->id,
             'current_semester' => 1,
             'academic_year' => $this->defaultAcademicYear(),
         ]);
