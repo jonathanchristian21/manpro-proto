@@ -191,6 +191,46 @@ class StudentPlanningTest extends TestCase
             ->assertDontSee($completedCourse->name);
     }
 
+    public function test_recommendations_prioritise_uncompleted_courses_from_earlier_semesters(): void
+    {
+        [, $curriculum, $completedCourse] = $this->academicContext();
+        $profile = app(StudentProfileService::class)->current();
+        $profile->update(['current_semester' => 3]);
+        $profile->courses()->create([
+            'course_id' => $completedCourse->id,
+            'semester_taken' => 1,
+            'grade' => 'A',
+        ]);
+        $profile->load('courses.course');
+
+        $addCourse = function (int $semester, string $code, string $name) use ($curriculum): Course {
+            $course = Course::factory()->create(['code' => $code, 'name' => $name]);
+            CurriculumCourse::factory()->create([
+                'curriculum_id' => $curriculum->id,
+                'course_id' => $course->id,
+                'recommended_semester' => $semester,
+            ]);
+
+            return $course;
+        };
+
+        $semesterOne = $addCourse(1, 'BIS110', 'Business Mathematics');
+        $semesterTwo = $addCourse(2, 'BIS210', 'Data Structures');
+        $semesterThree = $addCourse(3, 'BIS310', 'Enterprise Architecture');
+
+        $recommendations = app(AcademicPlanService::class)->recommendations($profile);
+
+        $this->assertSame(
+            [$semesterOne->code, $semesterTwo->code, $semesterThree->code],
+            array_column($recommendations, 'code'),
+        );
+        $this->assertSame(['High', 'High', 'High'], array_column($recommendations, 'priority'));
+
+        $this->get(route('recommendations'))
+            ->assertOk()
+            ->assertSeeInOrder([$semesterOne->name, $semesterTwo->name, $semesterThree->name]);
+    }
+
     public function test_survey_support_only_changes_ranking_within_the_students_curriculum(): void
     {
         [$program, $curriculum, $course] = $this->academicContext();

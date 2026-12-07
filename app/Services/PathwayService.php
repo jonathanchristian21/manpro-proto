@@ -51,7 +51,7 @@ class PathwayService
                 'elective' => $assignments->where('course_category', 'elective')->count(),
                 'semesters' => count($bySemester),
             ],
-            'recommendation_codes' => array_column($recommendations, 'code'),
+            'recommendation_ids' => array_column($recommendations, 'course_id'),
             'curriculum' => $curriculumName,
             'program' => $programName,
         ];
@@ -73,7 +73,7 @@ class PathwayService
             'semester' => $semester,
             'lane' => $lane,
             'categories' => [$category],
-            'category' => $category,
+            'course_id' => $assignment->course_id,
             'category_label' => $categoryLabel,
             'description' => $assignment->course->description
                 ?: $assignment->course->name.' is '.$categoryArticle.' '.strtolower($categoryLabel).' course in semester '.$semester.' of the '.$programName.' curriculum.',

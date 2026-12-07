@@ -93,7 +93,7 @@
                 @forelse ($recommendations as $course)
                     <article
                         class="recommendation-row"
-                        id="{{ $course['code'] }}"
+                        id="course-{{ $course['course_id'] }}"
                         data-recommendation
                         data-code="{{ $course['code'] }}"
                         data-categories="{{ implode(' ', $course['categories']) }}"

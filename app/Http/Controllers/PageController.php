@@ -56,7 +56,7 @@ class PageController extends Controller
 
         return $this->page('pathways', [
             'pathways' => $pathways,
-            'recommendationCodes' => $pathways['recommendation_codes'],
+            'recommendationIds' => $pathways['recommendation_ids'],
         ], $profile);
     }
 

@@ -38,7 +38,6 @@ class InsightService
             'combinations' => $sharedCourses
                 ->map(fn (Course $course): array => [
                     'label' => $course->name,
-                    'code' => $course->code,
                     'value' => (int) round(($course->curricula_count / $maxShared) * 100),
                     'note' => $course->curricula_count.' '.($course->curricula_count === 1 ? 'curriculum' : 'curricula'),
                 ])

@@ -84,7 +84,6 @@
                                 <thead>
                                     <tr>
                                         <th scope="col">Course</th>
-                                        <th scope="col">Code</th>
                                         <th scope="col">Semester</th>
                                         <th scope="col">Status</th>
                                         <th scope="col"><span class="visually-hidden">Actions</span></th>
@@ -102,7 +101,6 @@
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td data-label="Code"><span class="plan-code">{{ $course['code'] }}</span></td>
                                             <td data-label="Semester"><span class="plan-sks">{{ $course['semester'] ? 'Semester '.$course['semester'] : '—' }}</span></td>
                                             <td data-label="Status">
                                                 <select class="form-select status-select" aria-label="Status for {{ $course['name'] }}" data-plan-status>
@@ -225,7 +223,7 @@
                                 <div class="course-picker__item" data-picker-item data-code="{{ $course['code'] }}">
                                     <div class="course-picker__main">
                                         <p class="course-picker__name">{{ $course['name'] }}</p>
-                                        <p class="course-picker__meta">{{ $course['code'] }} · {{ $course['focus'] }}</p>
+                                        <p class="course-picker__meta">{{ $course['focus'] }}</p>
                                     </div>
                                     <x-button
                                         type="button"

@@ -23,7 +23,6 @@ export function initProfile() {
     const semesters = profile.semesters ?? [];
     const grades = Object.entries(profile.grades ?? {});
     const months = profile.experience_months ?? [];
-    const studentSemester = Number(data.student?.semester ?? profile.defaults?.current_semester ?? 1);
     const catalogUrl = profile.catalog_url ?? '';
 
     const courseBody = form.querySelector('[data-completed-courses]');
@@ -121,7 +120,6 @@ export function initProfile() {
             <tr data-course-id="${course.course_id}" data-course-code="${escapeHtml(course.code)}"${course.course_id === highlightId ? ' class="is-new"' : ''}>
                 <td>
                     <span class="course-cell__name">${escapeHtml(course.name)}</span>
-                    <span class="course-cell__code">${escapeHtml(course.code)}</span>
                 </td>
                 <td>
                     <select class="form-select semester-select" aria-label="Semester for ${escapeHtml(course.name)}" data-course-semester>
@@ -223,27 +221,32 @@ export function initProfile() {
 
     const openSuggestions = () => {
         const query = courseSearch.value.trim().toLowerCase();
-        const compactQuery = query.replace(/[^a-z0-9]/g, '');
         const tokens = query.split(/[^a-z0-9]+/).filter(Boolean);
         const existingIds = new Set(courses.map((course) => Number(course.course_id)));
-        const matching = query === ''
-            ? []
-            : catalog.filter((course) => {
-                if (existingIds.has(Number(course.id))) {
-                    return false;
-                }
+        const matching = catalog.filter((course) => {
+            if (existingIds.has(Number(course.id))) {
+                return false;
+            }
 
-                const name = course.name.toLowerCase();
-                const code = course.code.toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (query === '') {
+                return true;
+            }
 
-                return tokens.every((token) => name.includes(token))
-                    || (compactQuery.length > 0 && code.includes(compactQuery));
-            });
+            const name = course.name.toLowerCase();
+
+            return tokens.every((token) => name.includes(token));
+        });
 
         filteredCatalog = matching.slice(0, 8);
 
         if (filteredCatalog.length === 0) {
-            suggestions.innerHTML = `<p class="course-suggestion__empty">${query === '' ? 'Start typing a course name or code.' : 'No unadded courses match that search.'}</p>`;
+            const message = query === ''
+                ? (catalog.length === 0
+                    ? 'Choose a study program to load its curriculum.'
+                    : 'All curriculum courses are already recorded.')
+                : 'No unadded courses match that search.';
+
+            suggestions.innerHTML = `<p class="course-suggestion__empty">${message}</p>`;
             suggestions.hidden = false;
             courseSearch.setAttribute('aria-expanded', 'true');
             courseSearch.removeAttribute('aria-activedescendant');
@@ -257,13 +260,13 @@ export function initProfile() {
                 type="button"
                 class="course-suggestion"
                 role="option"
-                id="course-option-${escapeHtml(course.code)}"
+                id="course-option-${course.id}"
                 tabindex="-1"
                 aria-selected="${index === 0 ? 'true' : 'false'}"
                 data-course-option="${course.id}"
             >
                 <span>${escapeHtml(course.name)}</span>
-                <span class="course-suggestion__code">${escapeHtml(course.code)} · ${escapeHtml(course.category === 'elective' ? 'Elective' : 'Mandatory')}</span>
+                <span class="course-suggestion__meta">${escapeHtml(course.category === 'elective' ? 'Elective' : 'Mandatory')}</span>
             </button>
         `).join('');
 
@@ -291,7 +294,11 @@ export function initProfile() {
         }
 
         const currentSemester = Number.parseInt(semesterSelect?.value ?? '', 10);
-        const isCurrentSemester = Number.isFinite(currentSemester) && currentSemester === studentSemester;
+        const recommendedSemester = Number.parseInt(course.semester, 10);
+        const semester = Number.isFinite(recommendedSemester)
+            ? recommendedSemester
+            : (Number.isFinite(currentSemester) ? currentSemester : (semesters[0] ?? 1));
+        const isCurrentSemester = Number.isFinite(currentSemester) && semester === currentSemester;
 
         courses = [
             ...courses,
@@ -299,7 +306,7 @@ export function initProfile() {
                 course_id: course.id,
                 code: course.code,
                 name: course.name,
-                semester: Number.isFinite(currentSemester) ? currentSemester : (semesters[0] ?? 1),
+                semester,
                 grade: isCurrentSemester ? 'N/A' : (grades[0]?.[0] ?? 'A'),
             },
         ];
@@ -336,6 +343,10 @@ export function initProfile() {
             const payload = await response.json();
             if (programSelect?.value === programId) {
                 catalog = Array.isArray(payload.courses) ? payload.courses : [];
+
+                if (document.activeElement === courseSearch) {
+                    openSuggestions();
+                }
             }
         } catch (error) {
             // The profile can still be saved if the catalog cannot be loaded.
@@ -344,8 +355,8 @@ export function initProfile() {
 
     courseSearch.addEventListener('input', openSuggestions);
 
-    courseSearch.addEventListener('focus', () => {
-        if (courseSearch.value.trim() !== '') {
+    courseSearch.addEventListener('click', () => {
+        if (suggestions.hidden) {
             openSuggestions();
         }
     });

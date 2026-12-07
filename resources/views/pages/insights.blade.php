@@ -52,7 +52,7 @@
                                 <div class="insight-bar__track" aria-hidden="true">
                                     <span class="insight-bar__fill" style="--bar-value: {{ $combination['value'] }}%"></span>
                                 </div>
-                                <p class="insight-bar__note">{{ $combination['code'] }} · {{ $combination['note'] }}</p>
+                                <p class="insight-bar__note">{{ $combination['note'] }}</p>
                             </div>
                         @empty
                             <p class="body-copy">No course is attached to a curriculum yet.</p>

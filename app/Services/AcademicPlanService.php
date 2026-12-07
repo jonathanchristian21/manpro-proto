@@ -37,9 +37,10 @@ class AcademicPlanService
         }
 
         $completedIds = $this->curriculum->completedCourseIds($profile);
+        $currentSemester = max(1, (int) $profile->current_semester);
         $targetSemester = $this->targetSemester($profile);
         $remaining = $assignments->whereNotIn('course_id', $completedIds);
-
+        $backlog = $remaining->where('recommended_semester', '<', $currentSemester);
         $target = $remaining->where('recommended_semester', $targetSemester);
 
         if ($target->isEmpty()) {
@@ -49,7 +50,7 @@ class AcademicPlanService
 
             $target = $nextSemester
                 ? $remaining->where('recommended_semester', $nextSemester)
-                : $remaining;
+                : collect();
         }
 
         $interestTokens = $this->tokens(implode(' ', [
@@ -63,17 +64,34 @@ class AcademicPlanService
             ->implode(' '));
         $surveySupport = config('pathway.survey_course_support')[$profile->studyProgram->code] ?? [];
 
-        return $target
+        return $backlog
+            ->merge($target)
             ->map(fn (CurriculumCourse $assignment): array => $this->recommendation(
                 $assignment,
                 $targetSemester,
+                $currentSemester,
                 $interestTokens,
                 $historyTokens,
                 $curriculum,
                 $profile,
                 $surveySupport[$assignment->course->code] ?? 0,
             ))
-            ->sort(fn (array $first, array $second): int => [$second['match'], $first['semester'], $first['name']] <=> [$first['match'], $second['semester'], $second['name']])
+            ->sort(function (array $first, array $second) use ($currentSemester): int {
+                $firstTier = $first['semester'] < $currentSemester ? 0 : 1;
+                $secondTier = $second['semester'] < $currentSemester ? 0 : 1;
+
+                return [
+                    $firstTier,
+                    $first['semester'],
+                    -$first['match'],
+                    $first['name'],
+                ] <=> [
+                    $secondTier,
+                    $second['semester'],
+                    -$second['match'],
+                    $second['name'],
+                ];
+            })
             ->take($limit)
             ->values()
             ->all();
@@ -83,20 +101,18 @@ class AcademicPlanService
     {
         $assignments = $this->assignments($profile);
         $completedIds = $this->curriculum->completedCourseIds($profile);
-        $target = max(1, $profile->current_semester);
+        $currentSemester = max(1, (int) $profile->current_semester);
+        $remaining = $assignments->whereNotIn('course_id', $completedIds);
 
-        $current = $assignments->where('recommended_semester', $target);
-
-        if ($current->isNotEmpty() && $current->every(fn (CurriculumCourse $assignment): bool => in_array($assignment->course_id, $completedIds, true))) {
-            $target++;
+        if ($remaining->where('recommended_semester', '<=', $currentSemester)->isNotEmpty()) {
+            return $currentSemester;
         }
 
-        $next = $assignments
-            ->where('recommended_semester', '>=', $target)
-            ->whereNotIn('course_id', $completedIds)
+        $next = $remaining
+            ->where('recommended_semester', '>', $currentSemester)
             ->min('recommended_semester');
 
-        return (int) ($next ?: $target);
+        return (int) ($next ?: $currentSemester);
     }
 
     /**
@@ -447,6 +463,7 @@ class AcademicPlanService
     private function recommendation(
         CurriculumCourse $assignment,
         int $targetSemester,
+        int $currentSemester,
         array $interestTokens,
         array $historyTokens,
         ?Curriculum $curriculum,
@@ -465,7 +482,10 @@ class AcademicPlanService
         $score += min(6, $surveyCount * 2);
         $score = min(98, $score);
 
+        $isBacklog = $assignment->recommended_semester < $currentSemester;
+
         $priority = match (true) {
+            $isBacklog || $assignment->course_category === 'mandatory' => 'High',
             $score >= 85 => 'High',
             $score >= 70 => 'Medium',
             default => 'Low',
@@ -487,6 +507,10 @@ class AcademicPlanService
 
         if ($surveyCount > 0) {
             $explanation .= ' Also recorded in '.$surveyCount.' survey transcripts from this study program.';
+        }
+
+        if ($isBacklog) {
+            $explanation .= ' This course belongs to an earlier semester and is still outstanding.';
         }
 
         return [

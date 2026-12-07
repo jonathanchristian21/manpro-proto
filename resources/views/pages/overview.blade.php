@@ -198,7 +198,7 @@
                         <p class="preview-course__copy preview-course__focus">{{ $course['focus'] }}</p>
                         <div class="preview-course__aside">
                             <span class="preview-course__match">{{ $course['match'] }}% fit</span>
-                            <a href="{{ route('recommendations') }}#{{ $course['code'] }}" class="text-link">
+                            <a href="{{ route('recommendations') }}#course-{{ $course['course_id'] }}" class="text-link">
                                 Details
                                 <x-icon name="arrow-up-right" :size="14" />
                             </a>

@@ -685,10 +685,9 @@
         background: var(--color-mist);
     }
 
-    .course-suggestion__code {
+    .course-suggestion__meta {
         color: var(--color-faint);
         font-size: 0.6875rem;
-        font-variant-numeric: tabular-nums;
         white-space: nowrap;
     }
 
@@ -805,16 +804,6 @@
         display: block;
         color: var(--color-ink);
         font-weight: 600;
-        line-height: 1.4;
-    }
-
-    .course-cell__code {
-        display: block;
-        margin-top: 0.1rem;
-        color: var(--color-faint);
-        font-size: 0.6875rem;
-        font-variant-numeric: tabular-nums;
-        letter-spacing: 0.02em;
         line-height: 1.4;
     }
 
@@ -2080,14 +2069,6 @@
         color: var(--color-faint);
         font-size: 0.6875rem;
         line-height: 1.45;
-    }
-
-    .plan-code {
-        color: var(--color-muted);
-        font-size: 0.6875rem;
-        font-variant-numeric: tabular-nums;
-        font-weight: 500;
-        white-space: nowrap;
     }
 
     .plan-sks {

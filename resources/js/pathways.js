@@ -16,7 +16,6 @@ export function initPathways() {
     const scrollFrame = document.querySelector('[data-pathway-scroll-frame]');
     const scrollHint = document.querySelector('[data-pathway-scroll-hint]');
     const detail = document.querySelector('[data-pathway-detail]');
-    const detailCode = document.querySelector('[data-detail-code]');
     const detailTitle = document.querySelector('[data-detail-title]');
     const detailDescription = document.querySelector('[data-detail-description]');
     const detailSemester = document.querySelector('[data-detail-semester]');
@@ -24,7 +23,7 @@ export function initPathways() {
     const detailLink = document.querySelector('[data-detail-link]');
     const nodes = data.pathways?.nodes ?? [];
     const nodeMap = new Map(nodes.map((node) => [node.id, node]));
-    const recommendationCodes = new Set(data.recommendationCodes ?? []);
+    const recommendationIds = new Set(data.recommendationIds ?? []);
 
     let activeFilter = 'all';
     let selectedId = null;
@@ -78,10 +77,6 @@ export function initPathways() {
             return;
         }
 
-        if (detailCode) {
-            detailCode.textContent = '';
-        }
-
         if (detailTitle) {
             detailTitle.textContent = node.name;
         }
@@ -101,7 +96,7 @@ export function initPathways() {
 
         if (detailLink) {
             const base = data.routes?.recommendations ?? '/recommendations';
-            detailLink.href = recommendationCodes.has(node.code) ? `${base}#${encodeURIComponent(node.code)}` : base;
+            detailLink.href = recommendationIds.has(node.course_id) ? `${base}#course-${node.course_id}` : base;
             detailLink.removeAttribute('aria-disabled');
             detailLink.removeAttribute('tabindex');
         }
@@ -120,10 +115,6 @@ export function initPathways() {
     const resetSelection = () => {
         selectedId = null;
         applyState();
-
-        if (detailCode) {
-            detailCode.textContent = '';
-        }
 
         if (detailTitle) {
             detailTitle.textContent = 'Select a course';

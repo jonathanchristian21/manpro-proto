@@ -203,7 +203,7 @@
                             id="course-search"
                             type="text"
                             class="form-control"
-                            placeholder="Search by course name or code"
+                            placeholder="Search by course name"
                             autocomplete="off"
                             role="combobox"
                             aria-autocomplete="list"
@@ -231,7 +231,6 @@
                                 <tr data-course-id="{{ $course['course_id'] }}" data-course-code="{{ $course['code'] }}">
                                     <td>
                                         <span class="course-cell__name">{{ $course['name'] }}</span>
-                                        <span class="course-cell__code">{{ $course['code'] }}</span>
                                     </td>
                                     <td>
                                         <select class="form-select semester-select" aria-label="Semester for {{ $course['name'] }}" data-course-semester>

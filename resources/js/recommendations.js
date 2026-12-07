@@ -212,7 +212,7 @@ export function initRecommendations() {
 
                     return `
                         <span class="compare-chip">
-                            ${escapeHtml(course?.code ?? code)}
+                            ${escapeHtml(course?.name ?? code)}
                             <button type="button" data-compare-remove="${escapeHtml(code)}" aria-label="Remove ${escapeHtml(course?.name ?? code)} from comparison">
                                 ${icon('close', 12)}
                             </button>

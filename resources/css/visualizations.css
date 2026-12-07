@@ -382,13 +382,6 @@
         text-transform: uppercase;
     }
 
-    .pathway-step__code {
-        color: var(--color-muted);
-        font-size: 0.6875rem;
-        font-weight: 600;
-        letter-spacing: 0.05em;
-    }
-
     .pathway-step__name {
         margin-top: 0.35rem;
         color: var(--color-ink);

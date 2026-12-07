@@ -206,7 +206,7 @@
 @push('page-data')
     <x-json-data :data="[
         'pathways' => $pathways,
-        'recommendationCodes' => $recommendationCodes,
+        'recommendationIds' => $recommendationIds,
         'routes' => [
             'recommendations' => route('recommendations'),
         ],

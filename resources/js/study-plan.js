@@ -91,7 +91,6 @@ export function initStudyPlan() {
                                 </div>
                             </div>
                         </td>
-                        <td data-label="Code"><span class="plan-code">${escapeHtml(entry.code)}</span></td>
                         <td data-label="Semester"><span class="plan-sks">${entry.course.semester ? `Semester ${entry.course.semester}` : '—'}</span></td>
                         <td data-label="Status">
                             <select class="form-select status-select" aria-label="Status for ${escapeHtml(entry.course.name)}" data-plan-status>
@@ -127,7 +126,7 @@ export function initStudyPlan() {
                         <div class="course-picker__item${course.code === highlightCode ? ' is-new' : ''}" data-picker-item data-code="${escapeHtml(course.code)}">
                             <div class="course-picker__main">
                                 <p class="course-picker__name">${escapeHtml(course.name)}</p>
-                                <p class="course-picker__meta">${escapeHtml(course.code)} · ${escapeHtml(course.focus)}</p>
+                                <p class="course-picker__meta">${escapeHtml(course.focus)}</p>
                             </div>
                             <button type="button" class="button button-secondary button-xs" data-picker-add="${escapeHtml(course.code)}">
                                 ${icon('plus', 16)}
@@ -394,9 +393,8 @@ export function initStudyPlan() {
             return;
         }
 
-        const header = ['Code', 'Course', 'Semester', 'Status', 'Focus'];
+        const header = ['Course', 'Semester', 'Status', 'Focus'];
         const rows = entries.map((entry) => [
-            entry.course.code,
             entry.course.name,
             entry.course.semester ? `Semester ${entry.course.semester}` : '',
             entry.status,
