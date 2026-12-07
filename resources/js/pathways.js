@@ -91,7 +91,8 @@ export function initPathways() {
         }
 
         if (detailNext) {
-            detailNext.innerHTML = `<span class="tag">${escapeHtml(node.category_label)}</span>`;
+            const completedTag = node.completed ? '<span class="tag tag-accent">Completed</span>' : '';
+            detailNext.innerHTML = `<span class="tag">${escapeHtml(node.category_label)}</span>${completedTag}`;
         }
 
         if (detailLink) {

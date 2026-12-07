@@ -22,15 +22,21 @@ class PathwayService
         $curriculumName = $profile->studyProgram ? 'Kurikulum '.$programName : 'No active curriculum';
         $maxSemester = max(8, (int) $assignments->max('recommended_semester'));
 
+        $completedLookup = array_flip($this->curriculum->completedCourseIds($profile));
         $bySemester = $assignments->groupBy('recommended_semester');
         $nodes = [];
 
         foreach ($bySemester as $semester => $semesterAssignments) {
             foreach ($semesterAssignments->values() as $lane => $assignment) {
-                $nodes[] = $this->node($assignment, (int) $semester, $lane, $programName);
+                $nodes[] = $this->node(
+                    $assignment,
+                    (int) $semester,
+                    $lane,
+                    $programName,
+                    isset($completedLookup[$assignment->course_id]),
+                );
             }
         }
-
         $recommendations = $this->plan->recommendations($profile);
 
         return [
@@ -60,7 +66,7 @@ class PathwayService
     /**
      * @return array<string, mixed>
      */
-    private function node(CurriculumCourse $assignment, int $semester, int $lane, string $programName): array
+    private function node(CurriculumCourse $assignment, int $semester, int $lane, string $programName, bool $completed = false): array
     {
         $category = $assignment->course_category;
         $categoryLabel = $category === 'elective' ? 'Elective' : 'Mandatory';
@@ -74,6 +80,7 @@ class PathwayService
             'lane' => $lane,
             'categories' => [$category],
             'course_id' => $assignment->course_id,
+            'completed' => $completed,
             'category_label' => $categoryLabel,
             'description' => $assignment->course->description
                 ?: $assignment->course->name.' is '.$categoryArticle.' '.strtolower($categoryLabel).' course in semester '.$semester.' of the '.$programName.' curriculum.',

@@ -4,8 +4,10 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
-        <meta name="theme-color" content="#ffffff">
+        <meta name="theme-color" content="#f7f7f4">
         <meta name="color-scheme" content="light dark">
+        <meta name="page-type" content="software">
+        <meta name="site-kind" content="software">
 
         <title>@yield('title', 'Overview') · Pathway</title>
         <meta name="description" content="@yield('meta_description', 'Pathway · academic planning from your curriculum.')">
@@ -26,7 +28,7 @@
                     : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
                 document.documentElement.dataset.theme = theme;
-                document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#121317' : '#ffffff');
+                document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#12110e' : '#f7f7f4');
             })();
         </script>
 

@@ -1,7 +1,7 @@
 const STORAGE_KEY = 'pathway.theme';
 const THEME_COLORS = {
-    light: '#ffffff',
-    dark: '#121317',
+    light: '#f7f7f4',
+    dark: '#12110e',
 };
 
 const currentTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');

@@ -6,6 +6,7 @@
 @import './pages.css';
 @import './motion.css';
 @import './dark.css';
+@import './redesign.css';
 @import './print.css';
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';

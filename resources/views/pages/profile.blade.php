@@ -25,7 +25,7 @@
             <div class="profile-illustration">
                 <svg viewBox="0 0 360 240" role="img" aria-labelledby="profile-illustration-title">
                     <title id="profile-illustration-title">An academic planning illustration with books, a rising chart, and a graduation cap</title>
-                    <rect x="1" y="1" width="358" height="238" rx="18" fill="var(--color-accent-soft)" stroke="var(--color-line)" />
+                    <rect width="360" height="240" fill="var(--color-accent-soft)" />
                     <path d="M44 196h272" stroke="var(--color-line-strong)" stroke-width="1.5" stroke-linecap="round" />
                     <path d="M66 196v-34c0-4 3-7 7-7h40c4 0 7 3 7 7v34" fill="var(--color-paper)" stroke="var(--color-accent)" stroke-width="1.8" />
                     <path d="M66 162h54" stroke="var(--color-line-strong)" stroke-width="1.2" />
@@ -47,22 +47,6 @@
 
     <div class="page-shell profile-layout">
         <aside class="profile-aside" aria-label="Profile summary">
-            <div class="profile-aside__panel profile-aside__panel--accent">
-                <p class="profile-aside__title">Profile readiness</p>
-                <p class="profile-aside__copy">A complete profile gives the recommendation engine more context to work with.</p>
-                <div class="readiness-meter" role="img" aria-label="Profile readiness: {{ $profile['readiness']['percent'] }} percent">
-                    <span class="readiness-meter__fill" style="--readiness: {{ $profile['readiness']['percent'] }}%"></span>
-                </div>
-                <div class="readiness-list">
-                    @foreach ($profile['readiness']['items'] as $item)
-                        <span class="readiness-item">
-                            <x-icon :name="$item['done'] ? 'check-circle' : 'info'" :size="12" />
-                            {{ $item['label'] }}
-                        </span>
-                    @endforeach
-                </div>
-            </div>
-
             <div class="profile-aside__panel">
                 <p class="profile-aside__title">Profile snapshot</p>
                 <div class="profile-snapshot">

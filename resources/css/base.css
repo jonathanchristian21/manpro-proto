@@ -13,6 +13,7 @@
         -webkit-text-size-adjust: 100%;
         background-color: var(--color-paper);
         color-scheme: light;
+        accent-color: var(--color-accent);
     }
 
     ::-webkit-scrollbar {
@@ -29,15 +30,15 @@
         border: 3px solid transparent;
         border-radius: 999px;
         background-color: var(--color-accent);
-        background-image: linear-gradient(180deg, #4d7fce, var(--color-accent-strong));
+        background-image: linear-gradient(180deg, #3b6ee8, var(--color-accent-strong));
         background-clip: padding-box;
         box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.24);
         transition: background-color 180ms var(--ease-out-soft);
     }
 
     ::-webkit-scrollbar-thumb:hover {
-        background-image: linear-gradient(180deg, #5d8cd8, var(--color-accent));
-        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.38), 0 0 0 1px rgb(53 106 195 / 0.18);
+        background-image: linear-gradient(180deg, #1d4ed8, var(--color-accent-strong));
+        box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.38), 0 0 0 1px rgb(29 78 216 / 0.18);
     }
 
     ::-webkit-scrollbar-thumb:active {
@@ -59,7 +60,8 @@
         color: var(--color-ink);
         font-family: var(--font-sans);
         font-size: var(--text-body);
-        line-height: 1.7;
+        line-height: 1.65;
+        font-size-adjust: from-font;
         -webkit-font-smoothing: antialiased;
         -moz-osx-font-smoothing: grayscale;
         text-rendering: optimizeLegibility;
@@ -77,6 +79,8 @@
     h5,
     h6 {
         margin: 0;
+        font-family: var(--font-display);
+        font-size-adjust: cap-height from-font;
         color: var(--color-ink);
         text-wrap: balance;
     }
@@ -121,7 +125,7 @@
     }
 
     :focus-visible {
-        outline: 2px solid var(--color-accent);
+        outline: 3px solid var(--color-accent);
         outline-offset: 3px;
     }
 

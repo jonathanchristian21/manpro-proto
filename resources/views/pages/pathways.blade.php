@@ -100,7 +100,7 @@
                                         <span class="pathway-semester__label">{{ $semester['label'] }}</span>
                                         <span class="pathway-semester__sks">{{ $count }} {{ $count === 1 ? 'course' : 'courses' }}</span>
                                     </div>
-                                    <span class="pathway-semester__meta">{{ $semester['term'] }} · recommended placement</span>
+                                    <span class="pathway-semester__meta">{{ $semester['term'] }}</span>
                                 </div>
                             @endforeach
 
@@ -110,16 +110,25 @@
                                 @endphp
                                 <button
                                     type="button"
-                                    class="pathway-node"
+                                    @class([
+                                        'pathway-node',
+                                        'is-completed' => $node['completed'],
+                                    ])
                                     style="--semester: {{ $semesterIndex }}; --lane: {{ $node['lane'] }};"
                                     data-pathway-node
                                     data-node-id="{{ $node['id'] }}"
                                     data-categories="{{ implode(' ', $node['categories']) }}"
                                     data-semester="{{ $node['semester'] }}"
+                                    data-completed="{{ $node['completed'] ? 'true' : 'false' }}"
                                     aria-pressed="false"
-                                    aria-label="{{ $node['name'] }}, semester {{ $node['semester'] }}, {{ $node['category_label'] }}"
+                                    aria-label="{{ $node['name'] }}, semester {{ $node['semester'] }}, {{ $node['category_label'] }}{{ $node['completed'] ? ', completed' : '' }}"
                                 >
                                     <span class="pathway-node__name">{{ $node['name'] }}</span>
+                                    @if ($node['completed'])
+                                        <span class="pathway-node__status" aria-hidden="true" title="Completed">
+                                            <x-icon name="check" :size="11" />
+                                        </span>
+                                    @endif
                                 </button>
                             @endforeach
                         </div>
@@ -132,6 +141,10 @@
                     </span>
                     <span class="pathway-legend__item">
                         <span class="tag">Elective</span>
+                    </span>
+                    <span class="pathway-legend__item">
+                        <span class="pathway-legend__swatch pathway-legend__swatch--completed" aria-hidden="true"></span>
+                        <span>Completed</span>
                     </span>
                     <span class="pathway-scroll-hint" data-pathway-scroll-hint>
                         <x-icon name="arrow-right" :size="13" />
