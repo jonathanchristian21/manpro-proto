@@ -25,3 +25,8 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# AI / Assistant skills and tool cache
+.agents/skills/
+.claude/skills/
+.opencode/
