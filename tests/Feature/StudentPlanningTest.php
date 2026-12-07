@@ -129,6 +129,58 @@ class StudentPlanningTest extends TestCase
         $this->assertSame('Data Analyst Intern', $profile->experiences->first()->title);
     }
 
+    public function test_profile_catalog_includes_courses_from_other_study_programs(): void
+    {
+        [$program] = $this->academicContext();
+
+        $otherProgram = StudyProgram::factory()->create([
+            'code' => 'INF',
+            'name' => 'Informatics',
+        ]);
+        $otherCurriculum = Curriculum::factory()->for($otherProgram)->create([
+            'name' => 'Kurikulum Informatics',
+            'version' => '2024',
+            'effective_year' => 2024,
+        ]);
+        $otherCourse = Course::factory()->create([
+            'code' => 'INF201',
+            'name' => 'Data Structures',
+        ]);
+        CurriculumCourse::factory()->create([
+            'curriculum_id' => $otherCurriculum->id,
+            'course_id' => $otherCourse->id,
+            'recommended_semester' => 4,
+            'course_category' => 'mandatory',
+        ]);
+
+        $catalog = collect($this->getJson(route('course-catalog', ['study_program' => $program->id]))
+            ->assertOk()
+            ->json('courses'))
+            ->keyBy('id');
+
+        $this->assertTrue($catalog->has($otherCourse->id));
+        $this->assertSame(4, $catalog[$otherCourse->id]['semester']);
+        $this->assertFalse($catalog[$otherCourse->id]['is_own_program']);
+
+        $this->putJson(route('profile.update'), [
+            'study_program_id' => $program->id,
+            'current_semester' => 3,
+            'completed_courses' => [
+                [
+                    'course_id' => $otherCourse->id,
+                    'semester' => 2,
+                    'grade' => 'A',
+                ],
+            ],
+        ])->assertOk();
+
+        $this->assertDatabaseHas('student_courses', [
+            'course_id' => $otherCourse->id,
+            'semester_taken' => 2,
+            'grade' => 'A',
+        ]);
+    }
+
     public function test_study_plan_update_persists_curriculum_courses(): void
     {
         [$program, $curriculum, $course] = $this->academicContext();
@@ -255,7 +307,6 @@ class StudentPlanningTest extends TestCase
         $ranked = $plan->recommendations($profile);
 
         $this->assertSame([$alternative->code, $course->code], array_column($ranked, 'code'));
-        $this->assertStringContainsString('3 survey transcripts', $ranked[0]['explanation']);
         $this->assertSame($baseline[0], $ranked[1]);
     }
 

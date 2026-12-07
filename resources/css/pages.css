@@ -300,14 +300,6 @@
         line-height: 1.35;
     }
 
-    .preview-course__copy {
-        max-width: 33rem;
-        margin-top: 0.3rem;
-        color: var(--color-muted);
-        font-size: 0.8125rem;
-        line-height: 1.65;
-    }
-
     .preview-course__aside {
         display: flex;
         flex-wrap: wrap;
@@ -404,10 +396,6 @@
     }
 
     @media (max-width: 47.999rem) {
-        .preview-course__focus {
-            grid-column: 2 / -1;
-        }
-
         .preview-course__aside {
             grid-column: 2 / -1;
             justify-content: flex-start;
@@ -428,13 +416,9 @@
         }
 
         .preview-course {
-            grid-template-columns: 2.5rem minmax(0, 1fr) minmax(12rem, 0.48fr) auto;
+            grid-template-columns: 2.5rem minmax(0, 1fr) auto;
             align-items: center;
             padding-block: 1.45rem;
-        }
-
-        .preview-course__copy {
-            margin-top: 0;
         }
 
         .preview-course__aside {
@@ -686,8 +670,11 @@
     }
 
     .course-suggestion__meta {
+        max-width: 55%;
+        overflow: hidden;
         color: var(--color-faint);
         font-size: 0.6875rem;
+        text-overflow: ellipsis;
         white-space: nowrap;
     }
 
@@ -909,6 +896,13 @@
         color: var(--color-danger);
     }
 
+    .experience-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55rem;
+        margin-top: 0.9rem;
+    }
+
     .add-experience-panel {
         margin-top: 0.9rem;
         border: 1px solid var(--color-line);
@@ -920,6 +914,14 @@
     .add-experience-panel__grid {
         display: grid;
         gap: 0.7rem;
+    }
+
+    .add-experience-panel__actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        margin-top: 0.8rem;
     }
 
     .experience-dates {
@@ -1137,30 +1139,6 @@
         font-weight: 600;
         letter-spacing: -0.03em;
         line-height: 1.25;
-    }
-
-    .recommendation-row__focus {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.35rem 0.55rem;
-        margin-top: 0.4rem;
-        color: var(--color-muted);
-        font-size: 0.75rem;
-        line-height: 1.55;
-    }
-
-    .recommendation-row__focus strong {
-        color: var(--color-ink);
-        font-weight: 500;
-    }
-
-    .recommendation-row__copy {
-        max-width: 46rem;
-        margin-top: 0.55rem;
-        color: var(--color-muted);
-        font-size: 0.8125rem;
-        line-height: 1.65;
     }
 
     .recommendation-row__aside {
@@ -2176,10 +2154,6 @@
         line-height: 1.6;
     }
 
-    .plan-side__meter {
-        margin-top: 0.8rem;
-    }
-
     .plan-side__meter-meta {
         display: flex;
         justify-content: space-between;
@@ -2314,7 +2288,7 @@
 
     @media (min-width: 48rem) {
         .study-plan-summary__grid {
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: repeat(3, minmax(0, 1fr));
         }
 
         .plan-summary-stat {

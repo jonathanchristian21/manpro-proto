@@ -33,7 +33,9 @@ export function initProfile() {
     const interestsInput = form.querySelector('[data-profile-interests]');
     const programSelect = form.querySelector('#study-program');
     const experienceList = form.querySelector('[data-experience-list]');
-    const experiencePanel = form.querySelector('.add-experience-panel');
+    const experiencePanel = form.querySelector('[data-experience-panel]');
+    const openExperienceButton = form.querySelector('[data-experience-open]');
+    const cancelExperienceButton = form.querySelector('[data-experience-cancel]');
     const addExperienceButton = form.querySelector('[data-add-experience]');
     const resetButton = form.querySelector('[data-reset-profile]');
     const submitButton = form.querySelector('button[type="submit"]');
@@ -242,8 +244,8 @@ export function initProfile() {
         if (filteredCatalog.length === 0) {
             const message = query === ''
                 ? (catalog.length === 0
-                    ? 'Choose a study program to load its curriculum.'
-                    : 'All curriculum courses are already recorded.')
+                    ? 'No courses are available yet.'
+                    : 'All available courses are already recorded.')
                 : 'No unadded courses match that search.';
 
             suggestions.innerHTML = `<p class="course-suggestion__empty">${message}</p>`;
@@ -255,20 +257,25 @@ export function initProfile() {
             return;
         }
 
-        suggestions.innerHTML = filteredCatalog.map((course, index) => `
-            <button
-                type="button"
-                class="course-suggestion"
-                role="option"
-                id="course-option-${course.id}"
-                tabindex="-1"
-                aria-selected="${index === 0 ? 'true' : 'false'}"
-                data-course-option="${course.id}"
-            >
-                <span>${escapeHtml(course.name)}</span>
-                <span class="course-suggestion__meta">${escapeHtml(course.category === 'elective' ? 'Elective' : 'Mandatory')}</span>
-            </button>
-        `).join('');
+        suggestions.innerHTML = filteredCatalog.map((course, index) => {
+            const meta = course.is_own_program
+                ? ''
+                : `<span class="course-suggestion__meta">${escapeHtml(course.program)}</span>`;
+
+            return `
+                <button
+                    type="button"
+                    class="course-suggestion"
+                    role="option"
+                    id="course-option-${course.id}"
+                    tabindex="-1"
+                    aria-selected="${index === 0 ? 'true' : 'false'}"
+                    data-course-option="${course.id}"
+                >
+                    <span>${escapeHtml(course.name)}</span>${meta}
+                </button>
+            `;
+        }).join('');
 
         suggestions.hidden = false;
         courseSearch.setAttribute('aria-expanded', 'true');
@@ -327,12 +334,15 @@ export function initProfile() {
         catalog = [];
         closeSuggestions();
 
-        if (!catalogUrl || !programId) {
+        if (!catalogUrl) {
             return;
         }
 
         try {
-            const response = await fetch(catalogUrl.replace('__PROGRAM__', programId), {
+            const url = programId
+                ? `${catalogUrl}?study_program=${encodeURIComponent(programId)}`
+                : catalogUrl;
+            const response = await fetch(url, {
                 headers: { Accept: 'application/json' },
             });
 
@@ -471,7 +481,7 @@ export function initProfile() {
         }
     });
 
-    const resetExperienceFields = () => {
+    const resetExperienceFields = (focus = true) => {
         if (experienceTitle) {
             experienceTitle.value = '';
         }
@@ -490,7 +500,45 @@ export function initProfile() {
             experienceDescription.value = '';
         }
 
+        if (focus) {
+            experienceTitle?.focus();
+        }
+    };
+
+    const openExperiencePanel = () => {
+        if (!experiencePanel) {
+            return;
+        }
+
+        experiencePanel.hidden = false;
+
+        if (openExperienceButton) {
+            openExperienceButton.hidden = true;
+            openExperienceButton.setAttribute('aria-expanded', 'true');
+        }
+
         experienceTitle?.focus();
+    };
+
+    const closeExperiencePanel = ({ reset = true, focus = true } = {}) => {
+        if (!experiencePanel) {
+            return;
+        }
+
+        experiencePanel.hidden = true;
+
+        if (openExperienceButton) {
+            openExperienceButton.hidden = false;
+            openExperienceButton.setAttribute('aria-expanded', 'false');
+        }
+
+        if (reset) {
+            resetExperienceFields(false);
+        }
+
+        if (focus) {
+            openExperienceButton?.focus();
+        }
     };
 
     const addExperience = () => {
@@ -563,7 +611,7 @@ export function initProfile() {
         ];
 
         renderExperiences(experiences.length - 1);
-        resetExperienceFields();
+        closeExperiencePanel();
 
         toast({
             title: 'Experience added',
@@ -572,6 +620,8 @@ export function initProfile() {
         });
     };
 
+    openExperienceButton?.addEventListener('click', openExperiencePanel);
+    cancelExperienceButton?.addEventListener('click', () => closeExperiencePanel());
     addExperienceButton?.addEventListener('click', addExperience);
 
     experienceList?.addEventListener('click', (event) => {
@@ -600,6 +650,13 @@ export function initProfile() {
     });
 
     experiencePanel?.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            event.preventDefault();
+            closeExperiencePanel();
+
+            return;
+        }
+
         if (event.key !== 'Enter' || event.target.tagName !== 'INPUT') {
             return;
         }
@@ -724,7 +781,7 @@ export function initProfile() {
         experiences = cloneEntries(initialExperiences);
         renderCourses();
         renderExperiences();
-        updateSnapshot();
+        closeExperiencePanel({ focus: false });
         closeSuggestions();
         loadCatalog(programSelect?.value);
 

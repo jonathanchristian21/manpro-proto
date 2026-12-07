@@ -83,7 +83,7 @@
                 </div>
                 <div class="recommendations-toolbar__actions">
                     <p class="recommendations-toolbar__meta" data-rec-count aria-live="polite">
-                        Showing {{ count($recommendations) }} of {{ count($recommendations) }} recommendations
+                        Showing {{ min(8, count($recommendations)) }} of {{ count($recommendations) }} recommendations
                     </p>
                     <x-button type="button" variant="ghost" size="sm" icon="refresh" data-rec-reset>Reset</x-button>
                 </div>
@@ -101,18 +101,10 @@
                         <div class="recommendation-row__layout">
                             <div>
                                 <div class="recommendation-row__meta">
-                                    <span class="tag">{{ $course['category_label'] }}</span>
                                     <x-priority :priority="$course['priority']" />
                                     <span class="tag">Semester {{ $course['semester'] }}</span>
                                 </div>
                                 <h3 class="recommendation-row__title">{{ $course['name'] }}</h3>
-                                <p class="recommendation-row__focus">
-                                    <span>Focus</span>
-                                    <strong>{{ $course['focus'] }}</strong>
-                                    <span aria-hidden="true">·</span>
-                                    <span>{{ $course['career_relevance'] }}</span>
-                                </p>
-                                <p class="recommendation-row__copy">{{ $course['explanation'] }}</p>
                             </div>
 
                             <div class="recommendation-row__aside">
@@ -141,6 +133,15 @@
                             </form>
                             <x-button
                                 type="button"
+                                variant="danger"
+                                size="sm"
+                                icon="close"
+                                data-mark-closed="{{ $course['code'] }}"
+                            >
+                                Class not open
+                            </x-button>
+                            <x-button
+                                type="button"
                                 variant="secondary"
                                 size="sm"
                                 icon="columns"
@@ -166,6 +167,7 @@
                     </p>
                 @endforelse
             </div>
+            <p class="body-copy" data-rec-empty hidden>No more open classes in this shortlist. Reset to show skipped courses again.</p>
 
             <div class="recommendations-next">
                 <p class="recommendations-next__copy">
@@ -242,7 +244,6 @@
         'recommendations' => $recommendations,
         'initialPlan' => $initialPlan,
         'studyPlan' => [
-            'max_courses' => config('pathway.study_plan.max_courses'),
             'statuses' => config('pathway.study_plan.statuses'),
         ],
         'routes' => [

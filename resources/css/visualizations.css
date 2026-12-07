@@ -1056,24 +1056,6 @@
         font-variant-numeric: tabular-nums;
     }
 
-    /* Study plan SKS progress */
-
-    .sks-meter {
-        overflow: hidden;
-        height: 0.45rem;
-        border-radius: 999px;
-        background: var(--color-mist);
-    }
-
-    .sks-meter__fill {
-        display: block;
-        width: var(--sks-progress);
-        height: 100%;
-        border-radius: inherit;
-        background: var(--color-accent);
-        transition: width 240ms ease;
-    }
-
     .workload-bar {
         display: flex;
         overflow: hidden;

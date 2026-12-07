@@ -976,23 +976,6 @@
         animation-delay: 230ms;
     }
 
-    .sks-meter__fill {
-        transition: width 560ms var(--ease-out-soft), background-color 260ms ease;
-    }
-
-    .sks-meter[data-state='near'] .sks-meter__fill {
-        background: #b27a16;
-    }
-
-    .sks-meter[data-state='full'] .sks-meter__fill,
-    .sks-meter[data-state='over'] .sks-meter__fill {
-        background: var(--color-danger);
-    }
-
-    .sks-meter[data-state='over'] {
-        box-shadow: 0 0 0 3px rgb(162 60 51 / 0.12);
-    }
-
     .workload-bar__segment {
         transform-origin: left center;
         animation: segment-grow 460ms var(--ease-out-soft) both;
@@ -1106,11 +1089,6 @@
 
     .experience-entry.is-new {
         animation: row-in 560ms var(--ease-out-soft);
-    }
-
-    .sks-meter__fill,
-    .workload-bar {
-        will-change: width, transform;
     }
 
     .plan-toolbar__meta[data-state='dirty'] {

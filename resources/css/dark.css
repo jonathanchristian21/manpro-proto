@@ -196,7 +196,3 @@
     background: rgb(23 24 28 / 0.94);
     box-shadow: 0 2px 8px rgb(0 0 0 / 0.36), 0 18px 48px rgb(0 0 0 / 0.5);
 }
-
-[data-theme='dark'] .sks-meter[data-state='near'] .sks-meter__fill {
-    background: #e0a63a;
-}

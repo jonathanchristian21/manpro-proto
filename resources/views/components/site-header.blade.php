@@ -53,9 +53,6 @@
                 <x-icon name="moon" :size="17" class="theme-toggle__icon theme-toggle__icon--light" />
                 <x-icon name="sun" :size="17" class="theme-toggle__icon theme-toggle__icon--dark" />
             </button>
-            <a href="{{ route('profile') }}" class="avatar" aria-label="Open {{ $student['name'] }}'s academic profile">
-                {{ $student['initials'] }}
-            </a>
             <button
                 type="button"
                 class="menu-toggle"

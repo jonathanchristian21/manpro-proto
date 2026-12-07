@@ -48,7 +48,6 @@ return [
     ),
 
     'study_plan' => [
-        'max_courses' => 8,
         'statuses' => ['Planned', 'Priority', 'Backup'],
         'guidance' => [
             'Keep the plan aligned with your curriculum semester.',

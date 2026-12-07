@@ -22,7 +22,7 @@ class StudyPlanController extends Controller
         $statuses = config('pathway.study_plan.statuses', ['Planned', 'Priority', 'Backup']);
 
         $validated = $request->validate([
-            'items' => ['present', 'array', 'max:20'],
+            'items' => ['present', 'array'],
             'items.*.code' => ['required', 'string', 'exists:courses,code'],
             'items.*.status' => ['required', 'string', Rule::in($statuses)],
         ]);

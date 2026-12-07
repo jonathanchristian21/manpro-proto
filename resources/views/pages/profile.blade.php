@@ -192,7 +192,7 @@
                     <span class="form-section__number" aria-hidden="true">02</span>
                     <div>
                         <h2 class="form-section__title" id="profile-courses-title">Completed courses</h2>
-                        <p class="form-section__desc">Search your program's curriculum and record the courses you have taken.</p>
+                        <p class="form-section__desc">Search courses from every study program and record the ones you have taken.</p>
                     </div>
                 </div>
 
@@ -213,7 +213,7 @@
                         >
                         <div class="course-suggestions" id="course-suggestions" role="listbox" aria-label="Course suggestions" hidden data-course-suggestions></div>
                     </div>
-                    <p class="form-hint">Choose a course from the list to add it. Duplicate courses are ignored.</p>
+                    <p class="form-hint">Courses from other study programs can be added. Duplicate courses are ignored.</p>
                 </div>
 
                 <div class="completed-course-list table-scroll" style="margin-top: 1rem;">
@@ -324,7 +324,21 @@
                     @endforeach
                 </div>
 
-                <div class="add-experience-panel">
+                <div class="experience-actions">
+                    <x-button
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        icon="plus"
+                        aria-expanded="false"
+                        aria-controls="add-experience-panel"
+                        data-experience-open
+                    >
+                        Add experience
+                    </x-button>
+                </div>
+
+                <div class="add-experience-panel" id="add-experience-panel" data-experience-panel hidden>
                     <div class="add-experience-panel__grid">
                         <div class="field">
                             <label for="experience-type" class="form-label">Type</label>
@@ -383,7 +397,10 @@
                             <input id="experience-description" type="text" class="form-control" placeholder="One sentence about what you did" data-experience-description>
                         </div>
                     </div>
-                    <div style="display: flex; justify-content: flex-end; margin-top: 0.8rem;">
+                    <div class="add-experience-panel__actions">
+                        <x-button type="button" variant="ghost" size="sm" data-experience-cancel>
+                            Cancel
+                        </x-button>
                         <x-button type="button" variant="secondary" size="sm" icon="plus" data-add-experience>
                             Add entry
                         </x-button>

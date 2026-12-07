@@ -6,6 +6,7 @@ use App\Models\Curriculum;
 use App\Models\CurriculumCourse;
 use App\Models\StudentProfile;
 use App\Models\StudyProgram;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 class CurriculumService
@@ -32,18 +33,24 @@ class CurriculumService
     /**
      * @return Collection<int, CurriculumCourse>
      */
-    public function catalog(StudyProgram $program): Collection
+    public function catalog(?StudyProgram $program = null): Collection
     {
-        $curriculum = $program->activeCurriculum;
-
-        if (! $curriculum) {
-            return collect();
-        }
+        $preferredCurriculumId = $program?->activeCurriculum?->id;
 
         return CurriculumCourse::query()
-            ->with('course')
-            ->where('curriculum_id', $curriculum->id)
+            ->with(['course', 'curriculum.studyProgram'])
+            ->whereHas('course', fn (Builder $query): Builder => $query->where('is_active', true))
+            ->whereHas('curriculum', fn (Builder $query): Builder => $query->where('is_active', true))
             ->get()
+            ->groupBy('course_id')
+            ->map(function (Collection $placements) use ($preferredCurriculumId): CurriculumCourse {
+                $preferred = $preferredCurriculumId === null
+                    ? null
+                    : $placements->firstWhere('curriculum_id', $preferredCurriculumId);
+
+                return $preferred
+                    ?? $placements->sortBy('recommended_semester')->first();
+            })
             ->sortBy(fn (CurriculumCourse $assignment): string => str_pad((string) $assignment->recommended_semester, 2, '0', STR_PAD_LEFT).' '.$assignment->course->name)
             ->values();
     }

@@ -31,7 +31,6 @@ export function initStudyPlan() {
 
     const recommendations = data.recommendations ?? [];
     const statuses = data.studyPlan?.statuses ?? ['Planned', 'Priority', 'Backup'];
-    const maxCourses = Number(data.studyPlan?.max_courses ?? 8);
     const planRoute = data.routes?.studyPlanUpdate ?? '/study-plan';
     let startingPlan = initialEntries(data.initialPlan);
     const resetDialog = document.querySelector('[data-reset-plan-dialog]');
@@ -49,11 +48,8 @@ export function initStudyPlan() {
     const planTotal = document.querySelector('[data-plan-total]');
     const summaryCourses = document.querySelector('[data-summary-courses]');
     const summaryPriority = document.querySelector('[data-summary-priority]');
-    const summaryRemaining = document.querySelector('[data-summary-remaining]');
     const summaryMandatory = document.querySelector('[data-summary-mandatory]');
     const sideCourses = document.querySelector('[data-side-courses]');
-    const courseMeter = document.querySelector('[data-course-meter]');
-    const courseFill = document.querySelector('[data-course-fill]');
     const statusBar = document.querySelector('[data-status-bar]');
     const statusCount = document.querySelector('[data-status-count]');
     const priorityCount = document.querySelector('[data-priority-count]');
@@ -146,15 +142,12 @@ export function initStudyPlan() {
     const updateDerived = () => {
         const entries = entriesWithCourses();
         const total = entries.length;
-        const remaining = Math.max(0, maxCourses - total);
-        const progress = maxCourses > 0 ? Math.min(100, Math.round((total / maxCourses) * 1000) / 10) : 0;
         const priorityCounts = Object.fromEntries(
             statuses.map((status) => [status, entries.filter((entry) => entry.status === status).length]),
         );
 
         animateNumber(summaryCourses, total);
         animateNumber(summaryPriority, priorityCounts.Priority ?? 0);
-        animateNumber(summaryRemaining, remaining);
         animateNumber(summaryMandatory, entries.filter((entry) => entry.course?.category === 'mandatory').length);
         animateNumber(sideCourses, total);
         animateNumber(statusCount, total);
@@ -165,24 +158,6 @@ export function initStudyPlan() {
 
             animateNumber(target, priorityCounts[status] ?? 0, { duration: 300 });
         });
-
-        if (courseMeter) {
-            const state = total > maxCourses
-                ? 'over'
-                : total >= maxCourses
-                    ? 'full'
-                    : total >= maxCourses * 0.9
-                        ? 'near'
-                        : 'normal';
-
-            courseMeter.dataset.state = state;
-            courseMeter.setAttribute('aria-valuenow', String(total));
-            courseMeter.setAttribute('aria-valuemax', String(maxCourses));
-        }
-
-        if (courseFill) {
-            courseFill.style.setProperty('--sks-progress', `${progress}%`);
-        }
 
         if (statusBar) {
             const segments = statuses
@@ -207,21 +182,19 @@ export function initStudyPlan() {
         }
 
         if (planNote) {
-            planNote.textContent = dirty ? 'Unsaved changes.' : 'Plan saved.';
+            planNote.textContent = dirty ? 'Unsaved changes.' : 'No unsaved changes.';
         }
 
         if (planState) {
             planState.dataset.state = dirty ? 'dirty' : 'saved';
-            planState.textContent = dirty ? 'Unsaved changes · save to keep them.' : 'Plan saved.';
+            planState.textContent = dirty ? 'Unsaved changes · save to keep them.' : '';
         }
 
         if (dock) {
             dock.hidden = !dirty;
 
             if (dockNote) {
-                dockNote.textContent = total > maxCourses
-                    ? `${total} courses is above the ${maxCourses}-course limit`
-                    : 'Unsaved study plan changes';
+                dockNote.textContent = 'Unsaved study plan changes';
             }
         }
     };
@@ -301,18 +274,12 @@ export function initStudyPlan() {
 
         plan = result.plan;
         dirty = true;
-
-        const nextTotal = entriesWithCourses().length;
-        const overLimit = nextTotal > maxCourses;
-
         renderAll(code);
 
         toast({
-            title: overLimit ? 'Added above the course limit' : 'Course added',
-            message: overLimit
-                ? `${course?.name ?? 'Course'} brings the plan to ${nextTotal} courses, above the ${maxCourses}-course limit. Save to keep it.`
-                : `${course?.name ?? 'Course'} was added. Save to keep it.`,
-            tone: overLimit ? 'error' : 'default',
+            title: 'Course added',
+            message: `${course?.name ?? 'Course'} was added. Save to keep it.`,
+            tone: 'default',
         });
     });
 

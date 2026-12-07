@@ -467,6 +467,15 @@
         background: var(--color-fog);
     }
 
+    .button-danger {
+        background: var(--color-danger);
+        color: var(--color-paper);
+    }
+
+    .button-danger:hover {
+        background: color-mix(in srgb, var(--color-danger) 88%, var(--color-ink));
+    }
+
     .button-dark {
         background: var(--color-ink);
         color: var(--color-paper);

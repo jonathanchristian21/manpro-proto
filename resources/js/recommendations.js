@@ -5,6 +5,7 @@ import { closeDialog, openDialog, toast } from './ui';
 import { escapeHtml, getPageData } from './utils';
 
 const MAX_COMPARE = 3;
+const VISIBLE_LIMIT = 8;
 const FILTER_EASING = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
 function confirmButton(button) {
@@ -43,6 +44,7 @@ export function initRecommendations() {
     const filters = Array.from(document.querySelectorAll('[data-rec-filter]'));
     const count = document.querySelector('[data-rec-count]');
     const reset = document.querySelector('[data-rec-reset]');
+    const empty = document.querySelector('[data-rec-empty]');
     const tray = document.querySelector('[data-compare-tray]');
     const compareList = document.querySelector('[data-compare-list]');
     const compareOpen = document.querySelector('[data-compare-open]');
@@ -61,6 +63,7 @@ export function initRecommendations() {
     let activeFilter = 'all';
     let activeDialogCourse = null;
     const compare = new Set();
+    const closed = new Set();
 
     const isInPlan = (code) => plan.some((entry) => entry.code === code);
 
@@ -157,17 +160,29 @@ export function initRecommendations() {
             button.setAttribute('aria-pressed', String(button.dataset.recFilter === filterKey));
         });
 
-        const visibleRows = [];
+        const matchingRows = rows.filter((row) => {
+            if (closed.has(row.dataset.code)) {
+                return false;
+            }
+
+            if (filterKey === 'all') {
+                return true;
+            }
+
+            const categories = (row.dataset.categories ?? '').split(/\s+/).filter(Boolean);
+
+            return categories.includes(filterKey);
+        });
+        const visibleRows = matchingRows.slice(0, VISIBLE_LIMIT);
+        const visibleSet = new Set(visibleRows);
 
         rows.forEach((row) => {
-            const categories = (row.dataset.categories ?? '').split(/\s+/).filter(Boolean);
-            const matches = filterKey === 'all' || categories.includes(filterKey);
-            row.hidden = !matches;
-
-            if (matches) {
-                visibleRows.push(row);
-            }
+            row.hidden = !visibleSet.has(row);
         });
+
+        if (empty) {
+            empty.hidden = matchingRows.length > 0;
+        }
 
         if (!prefersReducedMotion()) {
             visibleRows.forEach((row, index) => {
@@ -188,7 +203,7 @@ export function initRecommendations() {
         }
 
         if (count) {
-            count.textContent = `Showing ${visibleRows.length} of ${rows.length} recommendations`;
+            count.textContent = `Showing ${visibleRows.length} of ${matchingRows.length} open recommendations`;
         }
     };
 
@@ -196,7 +211,32 @@ export function initRecommendations() {
         button.addEventListener('click', () => applyFilter(button.dataset.recFilter));
     });
 
-    reset?.addEventListener('click', () => applyFilter('all'));
+    reset?.addEventListener('click', () => {
+        closed.clear();
+        applyFilter('all');
+    });
+
+    document.querySelectorAll('[data-mark-closed]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const row = button.closest('[data-recommendation]');
+
+            if (!row) {
+                return;
+            }
+
+            const course = courseMap.get(row.dataset.code);
+            closed.add(row.dataset.code);
+            compare.delete(row.dataset.code);
+            updateCompareTray();
+            applyFilter(activeFilter);
+
+            toast({
+                title: 'Class marked as not open',
+                message: `${course?.name ?? 'The course'} was skipped. The next recommendation is shown.`,
+                tone: 'info',
+            });
+        });
+    });
 
     const updateCompareTray = () => {
         if (!tray) {

@@ -27,7 +27,7 @@ class AcademicPlanService
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function recommendations(StudentProfile $profile, int $limit = 8): array
+    public function recommendations(StudentProfile $profile): array
     {
         $assignments = $this->assignments($profile);
         $curriculum = $this->curriculum->activeCurriculum($profile);
@@ -40,18 +40,6 @@ class AcademicPlanService
         $currentSemester = max(1, (int) $profile->current_semester);
         $targetSemester = $this->targetSemester($profile);
         $remaining = $assignments->whereNotIn('course_id', $completedIds);
-        $backlog = $remaining->where('recommended_semester', '<', $currentSemester);
-        $target = $remaining->where('recommended_semester', $targetSemester);
-
-        if ($target->isEmpty()) {
-            $nextSemester = $remaining
-                ->where('recommended_semester', '>', $targetSemester)
-                ->min('recommended_semester');
-
-            $target = $nextSemester
-                ? $remaining->where('recommended_semester', $nextSemester)
-                : collect();
-        }
 
         $interestTokens = $this->tokens(implode(' ', [
             implode(' ', $profile->interests ?? []),
@@ -64,8 +52,11 @@ class AcademicPlanService
             ->implode(' '));
         $surveySupport = config('pathway.survey_course_support')[$profile->studyProgram->code] ?? [];
 
-        return $backlog
-            ->merge($target)
+        $semesterTier = fn (int $semester): int => $semester < $currentSemester
+            ? 0
+            : ($semester === $targetSemester ? 1 : 2);
+
+        return $remaining
             ->map(fn (CurriculumCourse $assignment): array => $this->recommendation(
                 $assignment,
                 $targetSemester,
@@ -76,23 +67,19 @@ class AcademicPlanService
                 $profile,
                 $surveySupport[$assignment->course->code] ?? 0,
             ))
-            ->sort(function (array $first, array $second) use ($currentSemester): int {
-                $firstTier = $first['semester'] < $currentSemester ? 0 : 1;
-                $secondTier = $second['semester'] < $currentSemester ? 0 : 1;
-
+            ->sort(function (array $first, array $second) use ($semesterTier): int {
                 return [
-                    $firstTier,
+                    $semesterTier($first['semester']),
                     $first['semester'],
                     -$first['match'],
                     $first['name'],
                 ] <=> [
-                    $secondTier,
+                    $semesterTier($second['semester']),
                     $second['semester'],
                     -$second['match'],
                     $second['name'],
                 ];
             })
-            ->take($limit)
             ->values()
             ->all();
     }
@@ -183,7 +170,6 @@ class AcademicPlanService
             'recommendations' => $this->recommendations($profile),
             'initialPlan' => $this->initialPlan($profile),
             'studyPlan' => [
-                'max_courses' => (int) config('pathway.study_plan.max_courses', 8),
                 'statuses' => config('pathway.study_plan.statuses', ['Planned', 'Priority', 'Backup']),
                 'guidance' => config('pathway.study_plan.guidance', []),
             ],
@@ -276,23 +262,26 @@ class AcademicPlanService
             'experience_types' => config('pathway.profile.experience_types', []),
             'experience_months' => config('pathway.profile.experience_months', []),
             'experience_years' => config('pathway.profile.experience_years', []),
-            'catalog' => $profile->studyProgram ? $this->catalog($profile->studyProgram) : [],
-            'catalog_url' => route('study-programs.courses', ['studyProgram' => '__PROGRAM__']),
+            'catalog' => $this->catalog($profile->studyProgram),
+            'catalog_url' => route('course-catalog'),
         ];
     }
 
     /**
      * @return array<int, array<string, mixed>>
      */
-    public function catalog(StudyProgram $program): array
+    public function catalog(?StudyProgram $program = null): array
     {
+        $ownProgramId = $program?->id;
+
         return $this->curriculum->catalog($program)
             ->map(fn (CurriculumCourse $assignment): array => [
                 'id' => $assignment->course_id,
                 'code' => $assignment->course->code,
                 'name' => $assignment->course->name,
-                'category' => $assignment->course_category,
                 'semester' => $assignment->recommended_semester,
+                'program' => $assignment->curriculum->studyProgram->name,
+                'is_own_program' => $assignment->curriculum->study_program_id === $ownProgramId,
             ])
             ->values()
             ->all();
@@ -496,23 +485,6 @@ class AcademicPlanService
             ? null
             : 'Interest alignment: '.Str::title(implode(', ', array_slice($interestMatches, 0, 3))).'.';
 
-        $explanation = $interestSummary
-            ?? ($assignment->course_category === 'mandatory'
-                ? 'Required in semester '.$assignment->recommended_semester.' of the '.($curriculum?->name ?? 'active').' curriculum.'
-                : 'Elective option in semester '.$assignment->recommended_semester.' of the '.($curriculum?->name ?? 'active').' curriculum.');
-
-        if ($historyMatches !== []) {
-            $explanation .= ' It connects to coursework you have already recorded.';
-        }
-
-        if ($surveyCount > 0) {
-            $explanation .= ' Also recorded in '.$surveyCount.' survey transcripts from this study program.';
-        }
-
-        if ($isBacklog) {
-            $explanation .= ' This course belongs to an earlier semester and is still outstanding.';
-        }
-
         return [
             'course_id' => $course->id,
             'code' => $course->code,
@@ -525,7 +497,6 @@ class AcademicPlanService
             'semester' => $assignment->recommended_semester,
             'focus' => $this->focusLabel($assignment->course_category, $assignment->recommended_semester),
             'career_relevance' => $interestSummary ?? 'Curriculum requirement',
-            'explanation' => $explanation,
             'description' => $course->description
                 ?: $course->name.' is a '.strtolower($categoryLabel).' course in semester '.$assignment->recommended_semester.' of the '.($curriculum?->name ?? 'active').' curriculum.',
             'prerequisites' => [],

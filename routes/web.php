@@ -17,5 +17,5 @@ Route::get('/study-plan', [PageController::class, 'studyPlan'])->name('study-pla
 Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
 Route::post('/recommendations/completed-courses/{course}', [ProfileController::class, 'completeCourse'])->name('recommendations.complete-course');
 Route::delete('/recommendations/completed-courses/{entry}', [ProfileController::class, 'undoCompletedCourse'])->whereNumber('entry')->name('recommendations.undo-completed-course');
-Route::get('/study-programs/{studyProgram}/courses', [ProfileController::class, 'courses'])->name('study-programs.courses');
+Route::get('/course-catalog', [ProfileController::class, 'catalog'])->name('course-catalog');
 Route::put('/study-plan', [StudyPlanController::class, 'update'])->name('study-plan.update');

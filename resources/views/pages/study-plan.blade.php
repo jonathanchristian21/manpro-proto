@@ -6,9 +6,6 @@
 @section('content')
     @php
         $initialCourses = count($initialPlan);
-        $maxCourses = $studyPlan['max_courses'];
-        $remainingCourses = max(0, $maxCourses - $initialCourses);
-        $progress = $maxCourses > 0 ? min(100, round(($initialCourses / $maxCourses) * 100, 1)) : 0;
         $initialCodes = array_column($initialPlan, 'code');
         $availableCourses = array_values(array_filter(
             $recommendations,
@@ -40,17 +37,12 @@
                     <p class="plan-summary-stat__value plan-summary-stat__value--accent">
                         <span data-summary-courses>{{ $initialCourses }}</span>
                     </p>
-                    <p class="plan-summary-stat__meta">of {{ $maxCourses }} planning limit</p>
+                    <p class="plan-summary-stat__meta">Selected for this plan</p>
                 </div>
                 <div class="plan-summary-stat">
                     <p class="plan-summary-stat__label">Priority choices</p>
                     <p class="plan-summary-stat__value"><span data-summary-priority>{{ $priorityCounts['Priority'] ?? 0 }}</span></p>
                     <p class="plan-summary-stat__meta">Marked as priority</p>
-                </div>
-                <div class="plan-summary-stat">
-                    <p class="plan-summary-stat__label">Remaining slots</p>
-                    <p class="plan-summary-stat__value"><span data-summary-remaining>{{ $remainingCourses }}</span></p>
-                    <p class="plan-summary-stat__meta">Before the {{ $maxCourses }}-course limit</p>
                 </div>
                 <div class="plan-summary-stat">
                     <p class="plan-summary-stat__label">Mandatory courses</p>
@@ -66,9 +58,7 @@
             <div class="study-plan-layout">
                 <div class="plan-main">
                     <div class="plan-toolbar">
-                        <p class="plan-toolbar__meta" data-plan-state aria-live="polite">
-                            No unsaved changes.
-                        </p>
+                        <p class="plan-toolbar__meta" data-plan-state aria-live="polite"></p>
                         <div class="plan-toolbar__actions">
                             <x-button type="button" variant="ghost" size="sm" icon="refresh" data-plan-reset>Reset plan</x-button>
                             <x-button type="button" variant="primary" size="sm" icon="save" data-plan-save>Save plan</x-button>
@@ -162,26 +152,9 @@
                     <div class="plan-side">
                         <div class="plan-side__head">
                             <h2 class="plan-side__title">Semester load</h2>
-                            <span class="plan-side__value"><span data-side-courses>{{ $initialCourses }}</span>/{{ $maxCourses }} courses</span>
+                            <span class="plan-side__value"><span data-side-courses>{{ $initialCourses }}</span> courses</span>
                         </div>
-                        <p class="plan-side__copy">Keep the plan at or below {{ $maxCourses }} courses and leave room for project work.</p>
-                        <div class="plan-side__meter">
-                            <div
-                                class="sks-meter"
-                                role="progressbar"
-                                aria-label="Planned courses"
-                                aria-valuemin="0"
-                                aria-valuemax="{{ $maxCourses }}"
-                                aria-valuenow="{{ $initialCourses }}"
-                                data-course-meter
-                            >
-                                <span class="sks-meter__fill" style="--sks-progress: {{ $progress }}%" data-course-fill></span>
-                            </div>
-                            <div class="plan-side__meter-meta">
-                                <span>0 courses</span>
-                                <span>{{ $maxCourses }} courses</span>
-                            </div>
-                        </div>
+                        <p class="plan-side__copy">Courses currently included in this plan.</p>
                     </div>
 
                     <div class="plan-side">
@@ -286,7 +259,6 @@
         'recommendations' => $recommendations,
         'initialPlan' => $initialPlan,
         'studyPlan' => [
-            'max_courses' => $studyPlan['max_courses'],
             'statuses' => $studyPlan['statuses'],
         ],
         'routes' => [

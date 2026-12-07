@@ -95,10 +95,16 @@ class ProfileController extends Controller
         ]);
     }
 
-    public function courses(StudyProgram $studyProgram): JsonResponse
+    public function catalog(Request $request): JsonResponse
     {
+        $program = $request->filled('study_program')
+            ? StudyProgram::query()
+                ->where('is_active', true)
+                ->find($request->integer('study_program'))
+            : null;
+
         return response()->json([
-            'courses' => $this->plan->catalog($studyProgram),
+            'courses' => $this->plan->catalog($program),
         ]);
     }
 

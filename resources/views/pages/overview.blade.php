@@ -193,9 +193,7 @@
                                 <x-priority :priority="$course['priority']" />
                             </div>
                             <h3 class="preview-course__title">{{ $course['name'] }}</h3>
-                            <p class="preview-course__copy">{{ $course['explanation'] }}</p>
                         </div>
-                        <p class="preview-course__copy preview-course__focus">{{ $course['focus'] }}</p>
                         <div class="preview-course__aside">
                             <span class="preview-course__match">{{ $course['match'] }}% fit</span>
                             <a href="{{ route('recommendations') }}#course-{{ $course['course_id'] }}" class="text-link">
