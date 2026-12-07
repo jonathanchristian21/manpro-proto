@@ -160,7 +160,7 @@ class StudentPlanningTest extends TestCase
             'name' => 'Business Information System',
         ]);
         $curriculum = Curriculum::factory()->for($program)->create([
-            'name' => 'Kurikulum 2024',
+            'name' => 'Kurikulum Business Information System',
             'version' => '2024',
             'effective_year' => 2024,
         ]);

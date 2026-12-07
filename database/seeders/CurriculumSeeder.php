@@ -14,12 +14,12 @@ class CurriculumSeeder extends Seeder
      */
     public function run(): void
     {
-        $studyProgramIds = StudyProgram::query()->pluck('id', 'code');
+        $studyPrograms = StudyProgram::query()->get()->keyBy('code');
 
         foreach (AcademicData::curricula() as $curriculum) {
-            $studyProgramId = $studyProgramIds->get($curriculum['study_program_code']);
+            $studyProgram = $studyPrograms->get($curriculum['study_program_code']);
 
-            if ($studyProgramId === null) {
+            if ($studyProgram === null) {
                 throw new RuntimeException(
                     "Study program [{$curriculum['study_program_code']}] was not found while seeding its curriculum.",
                 );
@@ -27,12 +27,12 @@ class CurriculumSeeder extends Seeder
 
             Curriculum::updateOrCreate(
                 [
-                    'study_program_id' => $studyProgramId,
+                    'study_program_id' => $studyProgram->id,
                     'version' => $curriculum['version'],
                 ],
                 [
-                    'name' => $curriculum['name'],
-                    'effective_year' => $curriculum['effective_year'],
+                    'name' => 'Kurikulum '.$studyProgram->name,
+                    'effective_year' => null,
                     'description' => null,
                     'is_active' => true,
                 ],

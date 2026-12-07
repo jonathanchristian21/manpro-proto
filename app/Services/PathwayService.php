@@ -26,14 +26,14 @@ class PathwayService
 
         foreach ($bySemester as $semester => $semesterAssignments) {
             foreach ($semesterAssignments->values() as $lane => $assignment) {
-                $nodes[] = $this->node($assignment, (int) $semester, $lane, $curriculum?->name);
+                $nodes[] = $this->node($assignment, (int) $semester, $lane, $profile->studyProgram->name);
             }
         }
 
         $recommendations = $this->plan->recommendations($profile);
 
         return [
-            'label' => $profile->studyProgram->code.' · '.($curriculum?->name ?? 'No active curriculum'),
+            'label' => 'Kurikulum '.$profile->studyProgram->name,
             'filters' => $this->plan->filters(),
             'semesters' => collect(range(1, $maxSemester))
                 ->map(fn (int $semester): array => [
@@ -51,7 +51,7 @@ class PathwayService
                 'semesters' => count($bySemester),
             ],
             'recommendation_codes' => array_column($recommendations, 'code'),
-            'curriculum' => $curriculum?->name,
+            'curriculum' => 'Kurikulum '.$profile->studyProgram->name,
             'program' => $profile->studyProgram->name,
         ];
     }
@@ -59,7 +59,7 @@ class PathwayService
     /**
      * @return array<string, mixed>
      */
-    private function node(CurriculumCourse $assignment, int $semester, int $lane, ?string $curriculum): array
+    private function node(CurriculumCourse $assignment, int $semester, int $lane, string $programName): array
     {
         $category = $assignment->course_category;
         $categoryLabel = $category === 'elective' ? 'Elective' : 'Mandatory';
@@ -75,7 +75,7 @@ class PathwayService
             'category' => $category,
             'category_label' => $categoryLabel,
             'description' => $assignment->course->description
-                ?: $assignment->course->name.' is '.$categoryArticle.' '.strtolower($categoryLabel).' course in semester '.$semester.' of the '.$curriculum.' curriculum.',
+                ?: $assignment->course->name.' is '.$categoryArticle.' '.strtolower($categoryLabel).' course in semester '.$semester.' of the '.$programName.' curriculum.',
             'next_courses' => [],
         ];
     }

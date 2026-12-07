@@ -51,7 +51,7 @@
 
                 <div class="overview-hero__visual">
                     <div class="overview-hero__visual-note">
-                        <span>{{ $student['program_code'] }} · Semester {{ $student['semester'] }}</span>
+                        <span>Semester {{ $student['semester'] }}</span>
                         <span>{{ $overview['completedCount'] }} of {{ $overview['totalCourses'] }} courses recorded</span>
                     </div>
 
@@ -244,7 +244,7 @@
             <div class="overview-pathway__footer">
                 <p class="overview-pathway__note">
                     <x-icon name="info" :size="12" />
-                    {{ $student['cohort'] }} · {{ $curriculumName }} · {{ $overview['totalCourses'] }} courses.
+                    {{ $curriculumName }} · {{ $overview['totalCourses'] }} courses.
                 </p>
                 <a href="{{ route('study-plan') }}" class="text-link">
                     Plan your next semester
@@ -272,7 +272,7 @@
                         Review recommendations
                     </x-button>
                 </div>
-                <p class="closing-cta__note">{{ $student['cohort'] }} · Semester {{ $student['semester'] }} · {{ $overview['totalCourses'] }} curriculum courses.</p>
+                <p class="closing-cta__note">Semester {{ $student['semester'] }} · {{ $overview['totalCourses'] }} curriculum courses.</p>
             </div>
 
             <svg class="closing-cta__pattern" viewBox="0 0 520 520" fill="none" aria-hidden="true">

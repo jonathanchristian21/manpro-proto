@@ -375,17 +375,14 @@ class AcademicPlanService
     public function student(StudentProfile $profile): array
     {
         $program = $profile->studyProgram;
-        $cohort = trim($program->code.' '.($profile->cohort_year ?: ''));
 
         return [
             'name' => $profile->displayName(),
             'first_name' => $profile->name ? Str::before($profile->name, ' ') : 'You',
             'initials' => $profile->initials(),
             'program' => $program->name,
-            'program_code' => $program->code,
             'faculty' => $program->faculty?->name,
             'cohort_year' => $profile->cohort_year,
-            'cohort' => $cohort,
             'semester' => $profile->current_semester,
             'gpa' => $profile->gpa !== null ? number_format((float) $profile->gpa, 2) : null,
             'curriculum' => $program->activeCurriculum?->name ?? 'No active curriculum',
@@ -415,7 +412,7 @@ class AcademicPlanService
     {
         return [
             'record_count' => number_format(CurriculumCourse::query()->count()).' curriculum placements',
-            'data_period' => 'Kurikulum 2024',
+            'data_period' => 'Active curriculum',
             'course_count' => number_format(Course::query()->where('is_active', true)->count()).' courses',
             'curriculum_count' => number_format(Curriculum::query()->where('is_active', true)->count()).' active curricula',
         ];

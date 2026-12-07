@@ -90,7 +90,7 @@
             <div class="mobile-nav__meta">
                 <span class="mobile-nav__student">
                     <span class="avatar" aria-hidden="true">{{ $student['initials'] }}</span>
-                    {{ $student['first_name'] }} · {{ $student['cohort'] }}
+                    {{ $student['first_name'] }} · {{ $student['program'] }}
                 </span>
                 <span class="tag">{{ $academicYear['short'] }}</span>
             </div>
