@@ -1,8 +1,7 @@
 import { icon } from './icons';
-import { prefersReducedMotion } from './motion';
+import { gsap, prefersReducedMotion } from './motion';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
-const CLOSE_DURATION = 180;
 
 export function initNavigation() {
     const toggle = document.querySelector('[data-menu-toggle]');
@@ -13,15 +12,25 @@ export function initNavigation() {
         return;
     }
 
+    const links = Array.from(navigation.querySelectorAll('.mobile-nav__link'));
+    const meta = navigation.querySelector('.mobile-nav__meta');
+    const animated = [navigation, ...links, meta].filter(Boolean);
+
     let isOpen = false;
-    let closeTimer = null;
+    let timeline = null;
+
+    const stopMotion = () => {
+        timeline?.kill();
+        timeline = null;
+        gsap.killTweensOf(animated);
+    };
 
     const focusableElements = () => Array.from(navigation.querySelectorAll(FOCUSABLE)).filter((element) => !element.hidden);
 
     const finishClose = () => {
-        closeTimer = null;
         navigation.hidden = true;
         navigation.classList.remove('is-closing');
+        gsap.set(animated, { clearProps: 'opacity,visibility,transform' });
     };
 
     const close = (returnFocus = false, immediate = false) => {
@@ -30,7 +39,7 @@ export function initNavigation() {
         }
 
         isOpen = false;
-        window.clearTimeout(closeTimer);
+        stopMotion();
         navigation.classList.remove('is-open');
         document.body.classList.remove('nav-open');
         toggle.setAttribute('aria-expanded', 'false');
@@ -41,7 +50,14 @@ export function initNavigation() {
             finishClose();
         } else {
             navigation.classList.add('is-closing');
-            closeTimer = window.setTimeout(finishClose, CLOSE_DURATION);
+            timeline = gsap.to(navigation, {
+                autoAlpha: 0,
+                y: -6,
+                scaleY: 0.99,
+                duration: 0.17,
+                ease: 'power2.in',
+                onComplete: finishClose,
+            });
         }
 
         if (returnFocus) {
@@ -54,9 +70,8 @@ export function initNavigation() {
             return;
         }
 
-        window.clearTimeout(closeTimer);
-        closeTimer = null;
         isOpen = true;
+        stopMotion();
         navigation.hidden = false;
         navigation.classList.remove('is-closing');
         document.body.classList.add('nav-open');
@@ -64,8 +79,54 @@ export function initNavigation() {
         toggle.setAttribute('aria-label', 'Close navigation menu');
         toggle.innerHTML = icon('close', 18);
 
-        // Force a style calculation so the entrance transition can play.
-        void navigation.offsetWidth;
+        if (prefersReducedMotion()) {
+            gsap.set(animated, { clearProps: 'opacity,visibility,transform' });
+        } else {
+            timeline = gsap.timeline();
+
+            timeline.fromTo(
+                navigation,
+                { autoAlpha: 0, y: -8, scaleY: 0.985 },
+                {
+                    autoAlpha: 1,
+                    y: 0,
+                    scaleY: 1,
+                    duration: 0.26,
+                    ease: 'power3.out',
+                    clearProps: 'opacity,visibility,transform',
+                },
+            );
+
+            timeline.fromTo(
+                links,
+                { autoAlpha: 0, y: -5 },
+                {
+                    autoAlpha: 1,
+                    y: 0,
+                    duration: 0.34,
+                    stagger: 0.035,
+                    ease: 'power3.out',
+                    clearProps: 'opacity,visibility,transform',
+                },
+                0.04,
+            );
+
+            if (meta) {
+                timeline.fromTo(
+                    meta,
+                    { autoAlpha: 0, y: 6 },
+                    {
+                        autoAlpha: 1,
+                        y: 0,
+                        duration: 0.36,
+                        ease: 'power3.out',
+                        clearProps: 'opacity,visibility,transform',
+                    },
+                    0.19,
+                );
+            }
+        }
+
         navigation.classList.add('is-open');
 
         const firstLink = focusableElements()[0];

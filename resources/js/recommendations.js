@@ -1,23 +1,11 @@
 import { icon } from './icons';
-import { prefersReducedMotion } from './motion';
+import { confirmButton, gsap, prefersReducedMotion } from './motion';
 import { addCourse, resolvePlan, savePlan } from './plan-store';
 import { closeDialog, openDialog, toast } from './ui';
 import { escapeHtml, getPageData } from './utils';
 
 const MAX_COMPARE = 3;
 const VISIBLE_LIMIT = 8;
-const FILTER_EASING = 'cubic-bezier(0.16, 1, 0.3, 1)';
-
-function confirmButton(button) {
-    if (!button || prefersReducedMotion()) {
-        return;
-    }
-
-    button.classList.remove('is-confirmed');
-    void button.offsetWidth;
-    button.classList.add('is-confirmed');
-    window.setTimeout(() => button.classList.remove('is-confirmed'), 720);
-}
 
 export function initRecommendations() {
     const setupDialog = document.querySelector('[data-recommendations-setup-dialog]');
@@ -184,22 +172,23 @@ export function initRecommendations() {
             empty.hidden = matchingRows.length > 0;
         }
 
-        if (!prefersReducedMotion()) {
-            visibleRows.forEach((row, index) => {
-                (row.getAnimations?.() ?? []).forEach((animation) => animation.cancel());
-                row.animate(
-                    [
-                        { opacity: 0, transform: 'translate3d(0, 8px, 0)' },
-                        { opacity: 1, transform: 'translate3d(0, 0, 0)' },
-                    ],
-                    {
-                        duration: 300,
-                        delay: Math.min(index, 6) * 45,
-                        easing: FILTER_EASING,
-                        fill: 'both',
-                    },
-                );
-            });
+        gsap.killTweensOf(rows);
+
+        if (prefersReducedMotion()) {
+            gsap.set(rows, { clearProps: 'opacity,visibility,transform' });
+        } else if (visibleRows.length > 0) {
+            gsap.fromTo(
+                visibleRows,
+                { autoAlpha: 0, y: 8 },
+                {
+                    autoAlpha: 1,
+                    y: 0,
+                    duration: 0.3,
+                    stagger: 0.045,
+                    ease: 'power3.out',
+                    clearProps: 'opacity,visibility,transform',
+                },
+            );
         }
 
         if (count) {

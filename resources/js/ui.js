@@ -1,11 +1,11 @@
 import { icon } from './icons';
-import { prefersReducedMotion } from './motion';
+import { gsap, prefersReducedMotion } from './motion';
 
-const TOAST_EXIT = 240;
-const DIALOG_EXIT = 220;
+const TOAST_EXIT = 0.19;
+const DIALOG_EXIT = 0.19;
 const toastTimers = new WeakMap();
 const toastDurations = new WeakMap();
-const dialogTimers = new WeakMap();
+const dialogTweens = new WeakMap();
 
 let toastRegion;
 
@@ -44,7 +44,7 @@ function dismissToast(toast) {
     toast.dataset.dismissing = 'true';
     clearToastTimer(toast);
     toast.classList.remove('is-paused');
-    toast.classList.add('is-leaving');
+    gsap.killTweensOf(toast);
 
     const remove = () => {
         if (toast.isConnected) {
@@ -52,8 +52,21 @@ function dismissToast(toast) {
         }
     };
 
-    toast.addEventListener('animationend', remove, { once: true });
-    window.setTimeout(remove, TOAST_EXIT + 80);
+    if (prefersReducedMotion()) {
+        remove();
+
+        return;
+    }
+
+    gsap.to(toast, {
+        autoAlpha: 0,
+        x: 6,
+        y: 4,
+        scale: 0.97,
+        duration: TOAST_EXIT,
+        ease: 'power2.in',
+        onComplete: remove,
+    });
 }
 
 export function toast({ title, message = '', tone = 'default', duration = 4800 }) {
@@ -109,7 +122,39 @@ export function toast({ title, message = '', tone = 'default', duration = 4800 }
     existing.slice(0, Math.max(0, existing.length - 2)).forEach((toastElement) => dismissToast(toastElement));
 
     region.append(element);
+
+    if (!prefersReducedMotion()) {
+        gsap.fromTo(
+            element,
+            { autoAlpha: 0, y: 12, scale: 0.98 },
+            {
+                autoAlpha: 1,
+                y: 0,
+                scale: 1,
+                duration: 0.34,
+                ease: 'power3.out',
+                clearProps: 'opacity,visibility,transform',
+            },
+        );
+    }
+
     startToastTimer(element);
+}
+
+const dialogPanel = (dialog) => dialog.querySelector('.dialog-panel, .cw-dialog__panel');
+
+const dialogParts = (panel) => Array.from(
+    panel.querySelectorAll('.dialog-header, .dialog-body, .dialog-footer, .cw-dialog__head, .cw-dialog__body, .cw-dialog__foot'),
+);
+
+function clearDialogStyles(dialog) {
+    const panel = dialogPanel(dialog);
+
+    if (!panel) {
+        return;
+    }
+
+    gsap.set([panel, ...dialogParts(panel)], { clearProps: 'opacity,visibility,transform,boxShadow' });
 }
 
 export function openDialog(dialog) {
@@ -117,13 +162,8 @@ export function openDialog(dialog) {
         return;
     }
 
-    const timer = dialogTimers.get(dialog);
-
-    if (timer) {
-        window.clearTimeout(timer);
-        dialogTimers.delete(dialog);
-    }
-
+    dialogTweens.get(dialog)?.kill();
+    dialogTweens.delete(dialog);
     delete dialog.dataset.closing;
     dialog.classList.remove('is-closing');
 
@@ -134,6 +174,51 @@ export function openDialog(dialog) {
     } else {
         dialog.setAttribute('open', '');
     }
+
+    const panel = dialogPanel(dialog);
+
+    if (!panel || prefersReducedMotion()) {
+        clearDialogStyles(dialog);
+
+        return;
+    }
+
+    const parts = dialogParts(panel);
+
+    gsap.killTweensOf([panel, ...parts]);
+
+    const timeline = gsap.timeline();
+
+    timeline.fromTo(
+        panel,
+        { autoAlpha: 0, y: 14, scale: 0.965 },
+        {
+            autoAlpha: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.32,
+            ease: 'power3.out',
+            clearProps: 'opacity,visibility,transform',
+        },
+    );
+
+    if (parts.length > 0) {
+        timeline.fromTo(
+            parts,
+            { autoAlpha: 0, y: 12 },
+            {
+                autoAlpha: 1,
+                y: 0,
+                duration: 0.32,
+                stagger: 0.04,
+                ease: 'power3.out',
+                clearProps: 'opacity,visibility,transform',
+            },
+            0.04,
+        );
+    }
+
+    dialogTweens.set(dialog, timeline);
 }
 
 export function closeDialog(dialog) {
@@ -141,13 +226,12 @@ export function closeDialog(dialog) {
         return;
     }
 
-    dialog.dataset.closing = 'true';
-    dialog.classList.add('is-closing');
-
+    const panel = dialogPanel(dialog);
     const finish = () => {
-        dialogTimers.delete(dialog);
+        dialogTweens.delete(dialog);
         delete dialog.dataset.closing;
         dialog.classList.remove('is-closing');
+        clearDialogStyles(dialog);
 
         if (typeof dialog.close === 'function' && dialog.open) {
             dialog.close();
@@ -156,13 +240,26 @@ export function closeDialog(dialog) {
         }
     };
 
-    if (prefersReducedMotion()) {
+    dialog.dataset.closing = 'true';
+    dialog.classList.add('is-closing');
+    dialogTweens.get(dialog)?.kill();
+
+    if (!panel || prefersReducedMotion()) {
         finish();
 
         return;
     }
 
-    dialogTimers.set(dialog, window.setTimeout(finish, DIALOG_EXIT));
+    gsap.killTweensOf(panel);
+
+    dialogTweens.set(dialog, gsap.to(panel, {
+        autoAlpha: 0,
+        y: 8,
+        scale: 0.98,
+        duration: DIALOG_EXIT,
+        ease: 'power2.in',
+        onComplete: finish,
+    }));
 }
 
 export function initDialogs() {
@@ -179,15 +276,11 @@ export function initDialogs() {
         });
 
         dialog.addEventListener('close', () => {
-            const timer = dialogTimers.get(dialog);
-
-            if (timer) {
-                window.clearTimeout(timer);
-                dialogTimers.delete(dialog);
-            }
-
+            dialogTweens.get(dialog)?.kill();
+            dialogTweens.delete(dialog);
             delete dialog.dataset.closing;
             dialog.classList.remove('is-closing');
+            clearDialogStyles(dialog);
         });
     });
 

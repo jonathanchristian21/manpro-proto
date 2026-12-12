@@ -95,23 +95,6 @@
         }
     }
 
-    @keyframes button-confirm {
-        0% {
-            box-shadow: 0 0 0 0 rgb(53 106 195 / 0.34);
-            transform: scale(0.98);
-        }
-
-        45% {
-            box-shadow: 0 0 0 7px rgb(53 106 195 / 0);
-            transform: scale(1);
-        }
-
-        100% {
-            box-shadow: 0 0 0 0 rgb(53 106 195 / 0);
-            transform: scale(1);
-        }
-    }
-
     @keyframes grow-x {
         from {
             transform: scaleX(0);
@@ -150,30 +133,6 @@
         }
     }
 
-    @keyframes toast-in {
-        0% {
-            opacity: 0;
-            transform: translate3d(0, 12px, 0) scale(0.98);
-        }
-
-        70% {
-            opacity: 1;
-            transform: translate3d(0, -1px, 0) scale(1);
-        }
-
-        100% {
-            opacity: 1;
-            transform: translate3d(0, 0, 0) scale(1);
-        }
-    }
-
-    @keyframes toast-out {
-        to {
-            opacity: 0;
-            transform: translate3d(6px, 4px, 0) scale(0.97);
-        }
-    }
-
     @keyframes toast-timer {
         from {
             transform: scaleX(1);
@@ -181,25 +140,6 @@
 
         to {
             transform: scaleX(0);
-        }
-    }
-
-    @keyframes dialog-in {
-        from {
-            opacity: 0;
-            transform: translate3d(0, 14px, 0) scale(0.965);
-        }
-
-        to {
-            opacity: 1;
-            transform: translate3d(0, 0, 0) scale(1);
-        }
-    }
-
-    @keyframes dialog-out {
-        to {
-            opacity: 0;
-            transform: translate3d(0, 8px, 0) scale(0.98);
         }
     }
 
@@ -228,44 +168,6 @@
         to {
             opacity: 1;
             transform: translate3d(0, 0, 0) scaleY(1);
-        }
-    }
-
-    @keyframes row-in {
-        0% {
-            opacity: 0;
-            transform: translate3d(0, 8px, 0);
-            background-color: var(--color-accent-soft);
-        }
-
-        60% {
-            opacity: 1;
-            background-color: var(--color-accent-soft);
-        }
-
-        100% {
-            opacity: 1;
-            transform: translate3d(0, 0, 0);
-            background-color: transparent;
-        }
-    }
-
-    @keyframes row-out {
-        to {
-            opacity: 0;
-            transform: translate3d(10px, 0, 0);
-        }
-    }
-
-    @keyframes dock-in {
-        from {
-            opacity: 0;
-            transform: translate3d(0, 18px, 0) scale(0.98);
-        }
-
-        to {
-            opacity: 1;
-            transform: translate3d(0, 0, 0) scale(1);
         }
     }
 
@@ -320,18 +222,6 @@
 
         60% {
             transform: translateX(2px);
-        }
-    }
-
-    @keyframes mobile-link-in {
-        from {
-            opacity: 0;
-            transform: translate3d(0, -5px, 0);
-        }
-
-        to {
-            opacity: 1;
-            transform: translate3d(0, 0, 0);
         }
     }
 
@@ -451,49 +341,6 @@
         transform: rotate(18deg);
     }
 
-    .mobile-nav {
-        opacity: 0;
-        transform: translate3d(0, -8px, 0) scaleY(0.985);
-        transform-origin: top center;
-        transition: opacity 190ms ease, transform 260ms var(--ease-out-soft);
-        will-change: opacity, transform;
-    }
-
-    .mobile-nav.is-open {
-        opacity: 1;
-        transform: translate3d(0, 0, 0) scaleY(1);
-    }
-
-    .mobile-nav.is-closing {
-        opacity: 0;
-        transform: translate3d(0, -6px, 0) scaleY(0.99);
-        transition-duration: 170ms;
-    }
-
-    .mobile-nav.is-open .mobile-nav__link {
-        animation: mobile-link-in 340ms var(--ease-out-soft) both;
-    }
-
-    .mobile-nav.is-open .mobile-nav__link:nth-child(1) {
-        animation-delay: 40ms;
-    }
-
-    .mobile-nav.is-open .mobile-nav__link:nth-child(2) {
-        animation-delay: 75ms;
-    }
-
-    .mobile-nav.is-open .mobile-nav__link:nth-child(3) {
-        animation-delay: 110ms;
-    }
-
-    .mobile-nav.is-open .mobile-nav__link:nth-child(4) {
-        animation-delay: 145ms;
-    }
-
-    .mobile-nav.is-open .mobile-nav__link:nth-child(5) {
-        animation-delay: 180ms;
-    }
-
     .mobile-nav__link {
         min-height: 2.875rem;
         transition: color 160ms ease, padding-left 220ms var(--ease-out-soft), background-color 160ms ease;
@@ -503,10 +350,6 @@
     .mobile-nav__link:focus-visible {
         padding-left: 0.35rem;
         background: linear-gradient(90deg, var(--color-accent-soft), transparent 85%);
-    }
-
-    .mobile-nav.is-open .mobile-nav__meta {
-        animation: rise-in 360ms var(--ease-out-soft) 190ms both;
     }
 
     /* ---------------------------------------------------------------
@@ -572,8 +415,13 @@
         color: var(--color-ink);
     }
 
-    .button.is-confirmed {
-        animation: button-confirm 620ms var(--ease-out-soft);
+    .button.button-danger-text {
+        color: var(--color-danger);
+    }
+
+    .button.button-danger-text:hover {
+        background: color-mix(in srgb, var(--color-danger) 8%, transparent);
+        color: var(--color-danger);
     }
 
     .button-arrow,
@@ -797,17 +645,11 @@
     .toast {
         position: relative;
         overflow: hidden;
-        animation: toast-in 340ms var(--ease-out-soft) both;
-        transition: box-shadow 200ms ease, transform 200ms ease;
+        transition: box-shadow 200ms ease;
     }
 
     .toast:hover {
         box-shadow: 0 18px 48px rgb(29 29 31 / 0.14);
-    }
-
-    .toast.is-leaving {
-        animation: toast-out 190ms var(--ease-in-soft) forwards;
-        pointer-events: none;
     }
 
     .toast::after {
@@ -835,10 +677,6 @@
         background: var(--color-danger);
     }
 
-    body:has(.plan-dock:not([hidden])) .toast-region {
-        bottom: 5.25rem;
-    }
-
     /* ---------------------------------------------------------------
        Dialogs
        --------------------------------------------------------------- */
@@ -848,32 +686,12 @@
         backdrop-filter: blur(3px);
     }
 
-    .app-dialog[open] .dialog-panel {
-        animation: dialog-in 320ms var(--ease-out-soft) both;
-    }
-
     .app-dialog[open]::backdrop {
         animation: backdrop-in 220ms ease both;
     }
 
-    .app-dialog.is-closing .dialog-panel {
-        animation: dialog-out 190ms var(--ease-in-soft) both;
-    }
-
     .app-dialog.is-closing::backdrop {
         animation: backdrop-out 190ms ease both;
-    }
-
-    .app-dialog[open] .dialog-header {
-        animation: rise-in 320ms var(--ease-out-soft) 40ms both;
-    }
-
-    .app-dialog[open] .dialog-body {
-        animation: rise-in 360ms var(--ease-out-soft) 80ms both;
-    }
-
-    .app-dialog[open] .dialog-footer {
-        animation: rise-in 360ms var(--ease-out-soft) 120ms both;
     }
 
     .dialog-panel {
@@ -1064,100 +882,12 @@
         background: rgb(245 245 247 / 0.65);
     }
 
-    .data-table tbody tr.is-new,
-    .plan-table tbody tr.is-new {
-        animation: row-in 620ms var(--ease-out-soft);
-    }
-
-    .data-table tbody tr.is-removing,
-    .plan-table tbody tr.is-removing {
-        animation: row-out 200ms var(--ease-in-soft) forwards;
-        pointer-events: none;
-    }
-
     .course-picker__item {
         transition: background-color 180ms ease;
     }
 
     .course-picker__item:hover {
         background: rgb(255 255 255 / 0.65);
-    }
-
-    .course-picker__item.is-new {
-        animation: row-in 560ms var(--ease-out-soft);
-    }
-
-    .experience-entry.is-new {
-        animation: row-in 560ms var(--ease-out-soft);
-    }
-
-    .plan-toolbar__meta[data-state='dirty'] {
-        color: var(--color-accent);
-    }
-
-    .plan-toolbar__meta[data-state='dirty']::before {
-        display: inline-block;
-        width: 0.35rem;
-        height: 0.35rem;
-        margin-right: 0.4rem;
-        border-radius: 999px;
-        background: var(--color-accent);
-        content: '';
-        animation: soft-pulse 1.8s ease-in-out infinite;
-        vertical-align: 0.08em;
-    }
-
-    .plan-dock {
-        position: fixed;
-        right: 1rem;
-        bottom: 1rem;
-        left: 1rem;
-        z-index: 120;
-        display: flex;
-        width: auto;
-        max-width: 34rem;
-        align-items: center;
-        justify-content: space-between;
-        gap: 0.75rem;
-        margin-inline: auto;
-        border: 1px solid var(--color-line);
-        border-radius: 12px;
-        background: rgb(255 255 255 / 0.94);
-        padding: 0.55rem 0.6rem 0.55rem 0.85rem;
-        box-shadow: 0 2px 8px rgb(29 29 31 / 0.06), 0 18px 48px rgb(29 29 31 / 0.15);
-        backdrop-filter: blur(14px) saturate(1.08);
-        animation: dock-in 320ms var(--ease-out-soft) both;
-    }
-
-    .plan-dock__text {
-        display: flex;
-        min-width: 0;
-        align-items: center;
-        gap: 0.5rem;
-        color: var(--color-muted);
-        font-size: 0.75rem;
-        line-height: 1.4;
-    }
-
-    .plan-dock__text strong {
-        color: var(--color-ink);
-        font-weight: 600;
-    }
-
-    .plan-dock__dot {
-        width: 0.4rem;
-        height: 0.4rem;
-        flex: 0 0 auto;
-        border-radius: 999px;
-        background: var(--color-accent);
-        box-shadow: 0 0 0 3px var(--color-accent-soft);
-    }
-
-    .plan-dock__actions {
-        display: flex;
-        flex: 0 0 auto;
-        align-items: center;
-        gap: 0.4rem;
     }
 
     /* ---------------------------------------------------------------
@@ -1222,15 +952,6 @@
        --------------------------------------------------------------- */
 
     @media (max-width: 47.999rem) {
-        .plan-dock {
-            right: 0.75rem;
-            bottom: 0.75rem;
-            left: 0.75rem;
-        }
-
-        .plan-dock__text {
-            font-size: 0.6875rem;
-        }
 
         .toast__close,
         .dialog-close {
@@ -1264,29 +985,15 @@
         .illustration-line,
         .illustration-bar,
         .illustration-node,
-        .toast,
-        .app-dialog[open] .dialog-panel,
         .app-dialog[open]::backdrop,
-        .app-dialog[open] .dialog-header,
-        .app-dialog[open] .dialog-body,
-        .app-dialog[open] .dialog-footer,
-        .mobile-nav.is-open .mobile-nav__link,
-        .mobile-nav.is-open .mobile-nav__meta,
-        .pathway-node.is-selected,
-        .choice-chip:has(input:checked),
-        .plan-dock {
+        .choice-chip:has(input:checked) {
             animation: none;
         }
 
         .closing-cta__pattern,
         .pathway-step--active::before,
-        .pathway-connections path.is-active,
-        .plan-toolbar__meta[data-state='dirty']::before {
+        .pathway-connections path.is-active {
             animation: none;
-        }
-
-        .toast.is-leaving {
-            opacity: 0;
         }
 
         .button:hover,
@@ -1300,10 +1007,12 @@
             transform: none;
         }
     }
+}
 
-    @media print {
-        .plan-dock {
-            display: none !important;
-        }
+@media (max-width: 48rem), (pointer: coarse) {
+    .plan-remove,
+    .remove-course {
+        width: 2.75rem;
+        height: 2.75rem;
     }
 }

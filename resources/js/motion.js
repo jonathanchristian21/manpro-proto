@@ -1,8 +1,15 @@
-const numberFrames = new WeakMap();
+import { gsap } from 'gsap';
+
+const numberTweens = new WeakMap();
 const numberValues = new WeakMap();
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+gsap.defaults({ ease: 'power3.out' });
+
+export { gsap };
 
 export function prefersReducedMotion() {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return reducedMotion.matches;
 }
 
 function formatNumber(value, decimals) {
@@ -18,6 +25,8 @@ export function animateNumber(element, value, { duration = 480, decimals = 0, fo
 
     const target = Number(value);
 
+    numberTweens.get(element)?.kill();
+
     if (!Number.isFinite(target)) {
         element.textContent = String(value);
 
@@ -28,15 +37,9 @@ export function animateNumber(element, value, { duration = 480, decimals = 0, fo
     const from = numberValues.get(element) ?? (Number.isFinite(current) ? current : 0);
     numberValues.set(element, target);
 
-    const apply = (current) => {
-        element.textContent = format ? format(current) : formatNumber(current, decimals);
+    const apply = (next) => {
+        element.textContent = format ? format(next) : formatNumber(next, decimals);
     };
-
-    const previousFrame = numberFrames.get(element);
-
-    if (previousFrame) {
-        window.cancelAnimationFrame(previousFrame);
-    }
 
     if (prefersReducedMotion() || duration <= 0) {
         apply(target);
@@ -44,22 +47,42 @@ export function animateNumber(element, value, { duration = 480, decimals = 0, fo
         return;
     }
 
-    const startedAt = performance.now();
-    const easeOutCubic = (progress) => 1 - ((1 - progress) ** 3);
-
-    const tick = (now) => {
-        const progress = Math.min(1, (now - startedAt) / duration);
-        apply(from + ((target - from) * easeOutCubic(progress)));
-
-        if (progress < 1) {
-            numberFrames.set(element, window.requestAnimationFrame(tick));
-        } else {
+    const proxy = { value: from };
+    const tween = gsap.to(proxy, {
+        value: target,
+        duration: duration / 1000,
+        ease: 'power3.out',
+        overwrite: true,
+        onUpdate: () => apply(proxy.value),
+        onComplete: () => {
+            numberTweens.delete(element);
             apply(target);
-            numberFrames.delete(element);
-        }
-    };
+        },
+    });
 
-    numberFrames.set(element, window.requestAnimationFrame(tick));
+    numberTweens.set(element, tween);
+}
+
+export function confirmButton(button) {
+    if (!button || prefersReducedMotion()) {
+        return;
+    }
+
+    gsap.killTweensOf(button);
+    gsap.set(button, { transition: 'none' });
+
+    gsap.timeline({
+        onComplete: () => {
+            gsap.set(button, { clearProps: 'transform,boxShadow,transition' });
+        },
+    })
+        .fromTo(button, { scale: 0.97 }, { scale: 1, duration: 0.34, ease: 'back.out(2)' })
+        .fromTo(
+            button,
+            { boxShadow: '0 0 0 0 rgb(53 106 195 / 0.34)' },
+            { boxShadow: '0 0 0 7px rgb(53 106 195 / 0)', duration: 0.5, ease: 'power2.out' },
+            0,
+        );
 }
 
 function initScrollChrome() {
@@ -98,6 +121,29 @@ function initScrollChrome() {
     update();
 }
 
+function initPathwayPreview() {
+    const preview = document.querySelector('.pathway-preview__inner');
+    const active = preview?.querySelector('.pathway-step--active');
+
+    if (!preview || !active) {
+        return;
+    }
+
+    window.requestAnimationFrame(() => {
+        if (preview.scrollWidth <= preview.clientWidth) {
+            return;
+        }
+
+        const left = active.getBoundingClientRect().left
+            - preview.getBoundingClientRect().left
+            + preview.scrollLeft
+            - ((preview.clientWidth - active.offsetWidth) / 2);
+
+        preview.scrollLeft = Math.max(0, left);
+    });
+}
+
 export function initMotion() {
     initScrollChrome();
+    initPathwayPreview();
 }
