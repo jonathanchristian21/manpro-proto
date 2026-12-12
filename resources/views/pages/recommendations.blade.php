@@ -6,7 +6,7 @@
 @section('content')
     <x-page-hero
         title="A shortlist with a reason behind every course."
-        subtitle="Courses are pulled from your active curriculum, filtered against your completed courses, and ranked by your interests and recorded coursework."
+        subtitle="Courses are pulled from your active curriculum, filtered against your completed courses, and ordered by your curriculum sequence and recorded coursework."
     >
         <x-slot:aside>
             <div class="recommendations-hero__aside">

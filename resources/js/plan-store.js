@@ -1,25 +1,9 @@
-const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+import { requestJson } from './http';
 
 export function savePlan(entries, route) {
-    return fetch(route ?? '/study-plan', {
+    return requestJson(route ?? '/study-plan', {
         method: 'PUT',
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-CSRF-TOKEN': csrfToken(),
-        },
-        body: JSON.stringify({ items: entries }),
-    }).then(async (response) => {
-        if (!response.ok) {
-            const error = await response.json().catch(() => null);
-            const message = error?.errors
-                ? Object.values(error.errors).flat()[0]
-                : error?.message ?? 'The study plan could not be saved.';
-
-            throw new Error(message);
-        }
-
-        return response.json();
+        body: { items: entries },
     });
 }
 

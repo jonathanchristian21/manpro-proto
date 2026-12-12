@@ -15,6 +15,7 @@
         'check-circle' => '<circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.3 2.3 4.7-5"/>',
         'plus' => '<path d="M12 5v14"/><path d="M5 12h14"/>',
         'minus' => '<path d="M5 12h14"/>',
+        'swap' => '<path d="M4 7h13l-3-3"/><path d="M20 17H7l3 3"/>',
         'trash' => '<path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="m6 7 1 13h10l1-13"/><path d="M10 11v5"/><path d="M14 11v5"/>',
         'search' => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
         'sparkles' => '<path d="m12 3 1.4 3.6L17 8l-3.6 1.4L12 13l-1.4-3.6L7 8l3.6-1.4Z"/><path d="m18.5 14 .8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8Z"/><path d="m5 14 .6 1.6 1.6.6-1.6.6L5 18.4l-.6-1.6L2.8 16l1.6-.6Z"/>',

@@ -1,798 +1,914 @@
+import { requestJson } from './http';
 import { icon } from './icons';
-import { toast } from './ui';
+import { closeDialog, openDialog, toast } from './ui';
 import { escapeHtml, getPageData } from './utils';
 
-const cloneEntries = (entries) => entries.map((entry) => ({ ...entry }));
+const MAX_SUGGESTIONS = 10;
+const MAX_ELECTIVE_RESULTS = 40;
 
-const splitInterests = (value) => String(value ?? '')
-    .split(',')
-    .map((interest) => interest.trim())
-    .filter(Boolean);
-
-const csrfToken = () => document.querySelector('meta[name="csrf-token"]')?.content ?? '';
+const clone = (value) => JSON.parse(JSON.stringify(value));
+const gradeLabel = (grade) => (grade === 'N/A' ? 'In progress' : grade === 'N/G' ? 'No grade' : grade);
 
 export function initProfile() {
     const data = getPageData();
     const form = document.querySelector('[data-profile-form]');
 
-    if (!data?.profile || !form) {
+    if (!data?.profile || !data?.curriculum || !form) {
         return;
     }
 
     const profile = data.profile;
-    const semesters = profile.semesters ?? [];
-    const grades = Object.entries(profile.grades ?? {});
-    const months = profile.experience_months ?? [];
-    const catalogUrl = profile.catalog_url ?? '';
-
+    const grades = Object.keys(profile.grades ?? {});
+    const semesterOptions = profile.semesters ?? [];
+    const routes = data.routes ?? {};
+    const board = form.querySelector('[data-curriculum-board]');
+    const emptyBoard = form.querySelector('[data-curriculum-empty]');
     const courseBody = form.querySelector('[data-completed-courses]');
     const courseEmpty = form.querySelector('[data-course-empty]');
     const courseTotal = form.querySelector('[data-course-total]');
+    const courseCount = form.querySelector('[data-course-count]');
     const courseSearch = form.querySelector('[data-course-search]');
     const suggestions = form.querySelector('[data-course-suggestions]');
-    const interestsInput = form.querySelector('[data-profile-interests]');
-    const programSelect = form.querySelector('#study-program');
-    const experienceList = form.querySelector('[data-experience-list]');
-    const experiencePanel = form.querySelector('[data-experience-panel]');
-    const openExperienceButton = form.querySelector('[data-experience-open]');
-    const cancelExperienceButton = form.querySelector('[data-experience-cancel]');
-    const addExperienceButton = form.querySelector('[data-add-experience]');
+    const programSelect = form.querySelector('[data-profile-program]');
+    const targetSelect = form.querySelector('[data-profile-target]');
     const resetButton = form.querySelector('[data-reset-profile]');
-    const submitButton = form.querySelector('button[type="submit"]');
-    const gpaInput = form.querySelector('[data-profile-gpa]');
-    const semesterSelect = form.querySelector('[data-profile-semester]');
-    const snapshotGpa = document.querySelector('[data-snapshot-gpa]');
-    const snapshotSemester = document.querySelector('[data-snapshot-semester]');
-    const snapshotCourses = document.querySelector('[data-snapshot-courses]');
-    const snapshotInterests = document.querySelector('[data-snapshot-interests]');
-    const experienceType = form.querySelector('[data-experience-type]');
-    const experienceTitle = form.querySelector('[data-experience-title]');
-    const experienceOrganization = form.querySelector('[data-experience-organization]');
-    const experienceStartMonth = form.querySelector('[data-experience-start-month]');
-    const experienceStartYear = form.querySelector('[data-experience-start-year]');
-    const experienceEndMonth = form.querySelector('[data-experience-end-month]');
-    const experienceEndYear = form.querySelector('[data-experience-end-year]');
-    const experienceDescription = form.querySelector('[data-experience-description]');
+    const saveButton = form.querySelector('[data-save-profile]');
+    const saveStatus = form.querySelector('[data-save-status]');
+    const dialog = document.querySelector('[data-elective-dialog]');
+    const dialogTitle = dialog?.querySelector('[data-elective-title]');
+    const dialogSubtitle = dialog?.querySelector('[data-elective-subtitle]');
+    const dialogSearch = dialog?.querySelector('[data-elective-search]');
+    const dialogResults = dialog?.querySelector('[data-elective-results]');
+    const dialogEmpty = dialog?.querySelector('[data-elective-empty]');
+    const dialogClear = dialog?.querySelector('[data-elective-clear]');
 
-    if (!courseBody || !courseSearch || !suggestions) {
+    if (!board || !courseBody || !courseSearch || !suggestions) {
         return;
     }
 
-    let catalog = profile.catalog ?? [];
-    let courses = cloneEntries(profile.completed_courses ?? []);
-    let experiences = cloneEntries(profile.experience ?? []);
-    let initialCourses = cloneEntries(courses);
-    let initialExperiences = cloneEntries(experiences);
-    let initialFields = readFields();
-    let filteredCatalog = [];
-    let activeSuggestion = -1;
-    let saving = false;
+    const state = {
+        programId: profile.defaults.study_program_id ?? null,
+        targetSemester: Number(profile.defaults.target_semester ?? 2),
+        label: data.curriculum.label,
+        program: data.curriculum.program,
+        semesters: clone(data.curriculum.semesters ?? []),
+        nodes: clone(data.curriculum.nodes ?? []),
+        catalog: clone(profile.catalog ?? []),
+        courses: (profile.completed_courses ?? []).map((course) => ({
+            course_id: Number(course.course_id),
+            curriculum_course_id: course.curriculum_course_id ? Number(course.curriculum_course_id) : null,
+            code: course.code,
+            name: course.name,
+            semester: Number(course.semester),
+            grade: course.grade,
+        })),
+        selections: new Map(
+            (profile.elective_selections ?? []).map((selection) => [
+                String(selection.curriculum_course_id),
+                {
+                    course_id: Number(selection.course_id),
+                    code: selection.code,
+                    name: selection.name,
+                },
+            ]),
+        ),
+        activeNodeId: null,
+        dirty: false,
+        saving: false,
+        curriculumLoading: false,
+        curriculumRequest: 0,
+        suggestionIndex: -1,
+    };
 
-    function readFields() {
-        return {
-            name: form.querySelector('#profile-name')?.value ?? '',
-            study_program_id: programSelect?.value ?? '',
-            current_semester: semesterSelect?.value ?? '1',
-            academic_year: form.querySelector('#academic-year')?.value ?? '',
-            cohort_year: form.querySelector('#profile-cohort-year')?.value ?? '',
-            gpa: gpaInput?.value ?? '',
-            interests: interestsInput?.value ?? '',
-        };
-    }
+    const readFields = () => ({
+        name: form.querySelector('#profile-name')?.value ?? '',
+        study_program_id: programSelect?.value ?? '',
+        target_semester: targetSelect?.value ?? '2',
+        cohort_year: form.querySelector('#profile-cohort-year')?.value ?? '',
+        gpa: form.querySelector('#profile-gpa')?.value ?? '',
+    });
 
     const applyFields = (fields) => {
         form.querySelector('#profile-name').value = fields.name ?? '';
         programSelect.value = String(fields.study_program_id ?? '');
-        semesterSelect.value = String(fields.current_semester ?? '1');
-        form.querySelector('#academic-year').value = fields.academic_year ?? '';
+        targetSelect.value = String(fields.target_semester ?? '2');
         form.querySelector('#profile-cohort-year').value = fields.cohort_year ?? '';
-        gpaInput.value = fields.gpa ?? '';
-        interestsInput.value = fields.interests ?? '';
+        form.querySelector('#profile-gpa').value = fields.gpa ?? '';
     };
 
-    const semesterOptions = (selected) => semesters
-        .map((semester) => `<option value="${semester}" ${String(semester) === String(selected) ? 'selected' : ''}>${semester}</option>`)
-        .join('');
+    let snapshot = captureSnapshot();
 
-    const gradeOptions = (selected) => grades
-        .map(([grade]) => `<option value="${escapeHtml(grade)}" ${grade === selected ? 'selected' : ''}>${grade === 'N/G' ? 'No grade' : escapeHtml(grade)}</option>`)
-        .join('');
+    function captureSnapshot() {
+        return {
+            fields: readFields(),
+            programId: state.programId,
+            targetSemester: state.targetSemester,
+            label: state.label,
+            program: state.program,
+            semesters: clone(state.semesters),
+            nodes: clone(state.nodes),
+            catalog: clone(state.catalog),
+            courses: clone(state.courses),
+            selections: Array.from(state.selections.entries()).map(([key, value]) => [key, { ...value }]),
+        };
+    }
 
-    const updateSnapshot = () => {
-        if (snapshotGpa) {
-            const gpa = Number.parseFloat(gpaInput?.value ?? '');
-            snapshotGpa.textContent = Number.isFinite(gpa) ? gpa.toFixed(2) : '—';
-        }
+    const activeNodeIds = () => new Set(state.nodes.map((node) => String(node.id)));
 
-        if (snapshotSemester && semesterSelect) {
-            snapshotSemester.textContent = String(semesterSelect.value).padStart(2, '0');
-        }
+    const selectionFor = (node) => state.selections.get(String(node.id));
 
-        if (snapshotCourses) {
-            snapshotCourses.textContent = courses.length;
-        }
+    const activeSelectionEntries = () => {
+        const ids = activeNodeIds();
 
-        if (snapshotInterests) {
-            snapshotInterests.textContent = splitInterests(interestsInput?.value).length;
-        }
+        return Array.from(state.selections.entries()).filter(([id]) => ids.has(String(id)));
     };
 
-    const renderCourses = (highlightId = null) => {
-        courseBody.innerHTML = courses.map((course) => `
-            <tr data-course-id="${course.course_id}" data-course-code="${escapeHtml(course.code)}"${course.course_id === highlightId ? ' class="is-new"' : ''}>
-                <td>
-                    <span class="course-cell__name">${escapeHtml(course.name)}</span>
-                </td>
-                <td>
-                    <select class="form-select semester-select" aria-label="Semester for ${escapeHtml(course.name)}" data-course-semester>
-                        ${semesterOptions(course.semester)}
-                    </select>
-                </td>
-                <td>
-                    <select class="form-select grade-select" aria-label="Grade for ${escapeHtml(course.name)}" data-course-grade>
-                        ${gradeOptions(course.grade)}
-                    </select>
-                </td>
-                <td style="text-align: right;">
-                    <button type="button" class="remove-course" data-remove-course aria-label="Remove ${escapeHtml(course.name)}">
-                        ${icon('trash', 14)}
+    const nodeById = (id) => state.nodes.find((node) => Number(node.id) === Number(id));
+
+    const recordForNode = (node) => {
+        const linked = state.courses.find(
+            (course) => course.curriculum_course_id !== null && Number(course.curriculum_course_id) === Number(node.id),
+        );
+
+        if (linked) {
+            return linked;
+        }
+
+        const selection = selectionFor(node);
+        const targetCourseId = selection ? selection.course_id : (node.placeholder_course_id ?? node.course_id);
+        const activeIds = activeNodeIds();
+
+        return state.courses.find(
+            (course) => Number(course.course_id) === Number(targetCourseId)
+                && (course.curriculum_course_id === null || !activeIds.has(String(course.curriculum_course_id))),
+        ) ?? null;
+    };
+
+    const defaultGrade = (semester) => (Number(semester) < Number(targetSelect.value || state.targetSemester) ? 'A' : 'N/A');
+
+    const syncSemesterStates = (target) => {
+        state.targetSemester = Number(target) || 1;
+        state.semesters = state.semesters.map((semester) => {
+            const number = Number(semester.number);
+
+            return {
+                ...semester,
+                state: number < state.targetSemester ? 'past' : (number === state.targetSemester ? 'current' : 'planned'),
+            };
+        });
+    };
+
+    const markDirty = (dirty = true) => {
+        state.dirty = dirty;
+        updateSaveState();
+    };
+
+    const updateSaveState = () => {
+        if (!saveStatus || !saveButton) {
+            return;
+        }
+
+        saveStatus.textContent = state.saving ? 'Saving…' : (state.dirty ? 'Unsaved changes' : 'All changes saved.');
+        saveStatus.dataset.state = state.saving ? 'saving' : (state.dirty ? 'dirty' : 'saved');
+        saveButton.disabled = state.saving || state.curriculumLoading || !state.dirty;
+    };
+
+    const courseRecord = (courseId) => state.courses.find((course) => Number(course.course_id) === Number(courseId));
+
+    const addCourseRecord = ({ course_id, code, name, semester, grade, curriculum_course_id = null }) => {
+        const slotId = curriculum_course_id !== null ? Number(curriculum_course_id) : null;
+
+        state.selections.forEach((selection, key) => {
+            if (Number(selection.course_id) === Number(course_id) && Number(key) !== slotId) {
+                state.selections.delete(key);
+            }
+        });
+
+        state.courses = state.courses.filter((course) => Number(course.course_id) !== Number(course_id));
+        state.courses.push({
+            course_id: Number(course_id),
+            curriculum_course_id: slotId,
+            code,
+            name,
+            semester: Number(semester),
+            grade,
+        });
+    };
+
+    const removeCourseRecord = (record) => {
+        state.courses = state.courses.filter((course) => course !== record);
+    };
+
+    const addFromNode = (node) => {
+        const selection = selectionFor(node);
+
+        if (node.is_elective && !selection) {
+            openElectiveDialog(node);
+            return;
+        }
+
+        const linked = state.courses.find(
+            (course) => course.curriculum_course_id !== null && Number(course.curriculum_course_id) === Number(node.id),
+        );
+
+        addCourseRecord({
+            course_id: selection?.course_id ?? node.placeholder_course_id ?? node.course_id,
+            code: selection?.code ?? node.placeholder_code ?? node.code,
+            name: selection?.name ?? node.placeholder_name ?? node.name,
+            semester: node.semester,
+            grade: linked?.grade ?? defaultGrade(node.semester),
+            curriculum_course_id: node.id,
+        });
+        markDirty();
+        renderAll();
+    };
+
+    const toggleNode = (node) => {
+        const record = recordForNode(node);
+
+        if (record) {
+            removeCourseRecord(record);
+            markDirty();
+            renderAll();
+            return;
+        }
+
+        addFromNode(node);
+    };
+
+    const renderBoard = () => {
+        if (state.nodes.length === 0) {
+            board.hidden = true;
+            board.innerHTML = '';
+
+            if (emptyBoard) {
+                emptyBoard.hidden = false;
+            }
+
+            return;
+        }
+
+        board.hidden = false;
+
+        if (emptyBoard) {
+            emptyBoard.hidden = true;
+        }
+
+        const nodesBySemester = new Map();
+
+        state.nodes.forEach((node) => {
+            const semester = Number(node.semester);
+            const list = nodesBySemester.get(semester) ?? [];
+            list.push(node);
+            nodesBySemester.set(semester, list);
+        });
+
+        board.innerHTML = state.semesters.map((semester) => {
+            const nodes = nodesBySemester.get(Number(semester.number)) ?? [];
+            const completed = nodes.filter((node) => recordForNode(node) !== null).length;
+            const classes = ['cw-semester', semester.state === 'current' ? 'is-current' : '', semester.state === 'past' ? 'is-past' : ''].filter(Boolean).join(' ');
+
+            return `
+                <section class="${classes}" data-semester="${semester.number}">
+                    <header class="cw-semester__head">
+                        <div>
+                            <h3>${escapeHtml(semester.label)}</h3>
+                            <span>${escapeHtml(semester.term)}</span>
+                        </div>
+                        <span class="cw-semester__count" data-semester-count>${completed}/${nodes.length}</span>
+                    </header>
+                    <div class="cw-semester__courses">
+                        ${nodes.length === 0 ? '<p class="cw-semester__empty">No courses in this semester.</p>' : nodes.map(renderNode).join('')}
+                    </div>
+                </section>
+            `;
+        }).join('');
+    };
+
+    const renderNode = (node) => {
+        const record = recordForNode(node);
+        const selection = selectionFor(node);
+        const name = selection?.name ?? node.name;
+        const slotLabel = node.is_elective
+            ? `Elective${Number(node.slot_count) > 1 ? ` ${node.slot} of ${node.slot_count}` : ''}`
+            : '';
+        const classes = ['cw-course', record ? 'is-completed' : '', node.is_elective ? 'is-elective' : '', selection ? 'has-selection' : ''].filter(Boolean).join(' ');
+
+        return `
+            <div class="${classes}" data-node-id="${node.id}" data-node-course-id="${node.course_id}">
+                <button type="button" class="cw-course__toggle" data-toggle-course aria-pressed="${record ? 'true' : 'false'}">
+                    <span class="cw-course__check">${icon('check', 12)}</span>
+                    <span class="cw-course__copy">
+                        <span class="cw-course__name">${escapeHtml(name)}</span>
+                        ${slotLabel ? `<span class="cw-course__meta"><span class="cw-course__tag">${escapeHtml(slotLabel)}</span></span>` : ''}
+                    </span>
+                </button>
+                ${node.is_elective ? `
+                    <button type="button" class="cw-course__swap" data-swap-elective aria-label="Replace elective slot ${escapeHtml(name)}" title="Replace elective slot">
+                        ${icon('swap', 14)}
                     </button>
-                </td>
-            </tr>
-        `).join('');
+                ` : ''}
+            </div>
+        `;
+    };
+
+    const renderCourses = () => {
+        const courses = [...state.courses].sort((first, second) => {
+            if (Number(first.semester) !== Number(second.semester)) {
+                return Number(first.semester) - Number(second.semester);
+            }
+
+            return String(first.name).localeCompare(String(second.name));
+        });
+        const activeIds = activeNodeIds();
+
+        courseBody.innerHTML = courses.map((course) => {
+            const isCurriculum = course.curriculum_course_id !== null && activeIds.has(String(course.curriculum_course_id));
+
+            return `
+                <tr
+                    data-course-id="${course.course_id}"
+                    data-curriculum-course-id="${course.curriculum_course_id ?? ''}"
+                    data-course-code="${escapeHtml(course.code)}"
+                    data-course-name="${escapeHtml(course.name)}"
+                >
+                    <td>
+                        <div class="cw-table__course">
+                            <span class="cw-table__name">${escapeHtml(course.name)}</span>
+                            ${isCurriculum ? '' : '<span class="cw-table__meta"><span class="cw-chip">External</span></span>'}
+                        </div>
+                    </td>
+                    <td>
+                        <select class="cw-control cw-select cw-select--compact" aria-label="Semester for ${escapeHtml(course.name)}" data-course-semester>
+                            ${semesterOptions.map((semester) => `<option value="${semester}" ${Number(semester) === Number(course.semester) ? 'selected' : ''}>${semester}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td>
+                        <select class="cw-control cw-select cw-select--compact" aria-label="Grade for ${escapeHtml(course.name)}" data-course-grade>
+                            ${grades.map((grade) => `<option value="${escapeHtml(grade)}" ${grade === course.grade ? 'selected' : ''}>${escapeHtml(gradeLabel(grade))}</option>`).join('')}
+                        </select>
+                    </td>
+                    <td class="cw-table__action">
+                        <button type="button" class="cw-icon-button" data-remove-course aria-label="Remove ${escapeHtml(course.name)}">
+                            ${icon('trash', 14)}
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
 
         if (courseEmpty) {
             courseEmpty.hidden = courses.length > 0;
         }
 
+        if (courseCount) {
+            courseCount.textContent = `${courses.length} ${courses.length === 1 ? 'course' : 'courses'}`;
+        }
+
         if (courseTotal) {
-            const completedCount = courses.filter((course) => course.grade !== 'N/A').length;
-            const inProgressCount = courses.length - completedCount;
-
-            courseTotal.textContent = `${courses.length} courses · ${completedCount} completed, ${inProgressCount} in progress.`;
+            courseTotal.textContent = `${courses.length} ${courses.length === 1 ? 'course' : 'courses'} recorded · grades can be updated above.`;
         }
-
-        updateSnapshot();
     };
 
-    const formatPeriod = (entry) => {
-        const start = `${entry.start_month ?? ''} ${entry.start_year ?? ''}`.trim();
-        const end = `${entry.end_month ?? ''} ${entry.end_year ?? ''}`.trim();
+    const updateStats = () => {
+        const nodes = state.nodes;
+        const completed = nodes.filter((node) => recordForNode(node) !== null).length;
+        const selected = activeSelectionEntries().length;
+        const progress = nodes.length > 0 ? Math.round((completed / nodes.length) * 100) : 0;
 
-        if (start === '' && end === '') {
-            return '';
+        document.querySelectorAll('[data-curriculum-completed]').forEach((element) => {
+            element.textContent = String(completed);
+        });
+
+        document.querySelectorAll('[data-curriculum-progress]').forEach((element) => {
+            element.textContent = `${progress}%`;
+        });
+
+        document.querySelectorAll('[data-curriculum-selected]').forEach((element) => {
+            element.textContent = String(selected);
+        });
+
+        document.querySelectorAll('[data-curriculum-program]').forEach((element) => {
+            element.textContent = state.program || 'Choose a study program';
+        });
+
+        form.querySelectorAll('[data-curriculum-title]').forEach((element) => {
+            element.textContent = state.label || 'No study program selected';
+        });
+
+        const subtitle = form.querySelector('[data-curriculum-subtitle]');
+
+        if (subtitle) {
+            subtitle.textContent = `${state.program || 'Choose a study program'} · ${nodes.length} course slots · ${state.semesters.length} semesters`;
         }
 
-        return start === end || end === '' ? start : `${start} – ${end}`;
+        const radius = 42;
+        const circumference = 2 * Math.PI * radius;
+
+        document.querySelectorAll('.cw-hero__value').forEach((circle) => {
+            circle.style.strokeDasharray = `${circumference}`;
+            circle.style.strokeDashoffset = `${circumference * (1 - (progress / 100))}`;
+        });
+
+        updateSaveState();
     };
 
-    const renderExperience = (entry, index, highlightIndex = null) => `
-        <article class="experience-entry${index === highlightIndex ? ' is-new' : ''}" data-experience-entry data-experience-index="${index}">
-            <div class="experience-entry__main">
-                <span class="experience-entry__icon" aria-hidden="true">${icon('layers', 14)}</span>
-                <div>
-                    <p class="experience-entry__type">${escapeHtml(entry.type)}</p>
-                    <h3 class="experience-entry__title">${escapeHtml(entry.title)}</h3>
-                    <p class="experience-entry__meta">${escapeHtml(entry.organization)} · ${escapeHtml(formatPeriod(entry))}</p>
-                    ${entry.description ? `<p class="experience-entry__description">${escapeHtml(entry.description)}</p>` : ''}
-                </div>
-            </div>
-            <button type="button" class="experience-entry__remove" data-remove-experience aria-label="Remove ${escapeHtml(entry.title)}">
-                ${icon('trash', 14)}
-            </button>
-        </article>
-    `;
+    const renderAll = () => {
+        renderBoard();
+        renderCourses();
+        updateStats();
+    };
 
-    const renderExperiences = (highlightIndex = null) => {
-        if (!experienceList) {
+    const hiddenCourseIds = () => {
+        const ids = new Set(state.courses.map((course) => Number(course.course_id)));
+
+        activeSelectionEntries().forEach(([, selection]) => {
+            ids.add(Number(selection.course_id));
+        });
+
+        return ids;
+    };
+
+    const showSuggestions = (query) => {
+        const term = query.trim().toLowerCase();
+        const used = hiddenCourseIds();
+        const results = state.catalog
+            .filter((course) => !used.has(Number(course.id)) && !course.is_placeholder)
+            .filter((course) => term === '' || `${course.name} ${course.code}`.toLowerCase().includes(term))
+            .slice(0, MAX_SUGGESTIONS);
+
+        state.suggestionIndex = -1;
+
+        if (results.length === 0) {
+            suggestions.hidden = true;
+            suggestions.innerHTML = '';
+            courseSearch.setAttribute('aria-expanded', 'false');
+
             return;
         }
 
-        experienceList.innerHTML = experiences.length > 0
-            ? experiences.map((entry, index) => renderExperience(entry, index, highlightIndex)).join('')
-            : '<p class="experience-empty">No experience entries yet. Add an internship, certification, project, or MBKM activity.</p>';
+        suggestions.innerHTML = results.map((course, index) => `
+            <button type="button" class="cw-suggestion" role="option" data-course-id="${course.id}" data-index="${index}">
+                <span class="cw-suggestion__name">${escapeHtml(course.name)}</span>
+                <span class="cw-suggestion__meta">${escapeHtml(course.program)} · Semester ${course.semester}</span>
+                <span class="cw-suggestion__action">Add</span>
+            </button>
+        `).join('');
+        suggestions.hidden = false;
+        courseSearch.setAttribute('aria-expanded', 'true');
     };
 
-    const closeSuggestions = () => {
+    const hideSuggestions = () => {
         suggestions.hidden = true;
-        suggestions.innerHTML = '';
         courseSearch.setAttribute('aria-expanded', 'false');
-        courseSearch.removeAttribute('aria-activedescendant');
-        filteredCatalog = [];
-        activeSuggestion = -1;
+        state.suggestionIndex = -1;
     };
 
-    const setActiveSuggestion = (index) => {
-        const options = Array.from(suggestions.querySelectorAll('[data-course-option]'));
+    const moveSuggestion = (direction) => {
+        const options = Array.from(suggestions.querySelectorAll('[data-course-id]'));
 
         if (options.length === 0) {
             return;
         }
 
-        activeSuggestion = (index + options.length) % options.length;
-
-        options.forEach((option, optionIndex) => {
-            const isActive = optionIndex === activeSuggestion;
-            option.classList.toggle('is-active', isActive);
-            option.setAttribute('aria-selected', String(isActive));
+        state.suggestionIndex = (state.suggestionIndex + direction + options.length) % options.length;
+        options.forEach((option, index) => {
+            option.classList.toggle('is-active', index === state.suggestionIndex);
         });
-
-        courseSearch.setAttribute('aria-activedescendant', options[activeSuggestion].id);
-        options[activeSuggestion].scrollIntoView({ block: 'nearest' });
     };
 
-    const openSuggestions = () => {
-        const query = courseSearch.value.trim().toLowerCase();
-        const tokens = query.split(/[^a-z0-9]+/).filter(Boolean);
-        const existingIds = new Set(courses.map((course) => Number(course.course_id)));
-        const matching = catalog.filter((course) => {
-            if (existingIds.has(Number(course.id))) {
-                return false;
-            }
-
-            if (query === '') {
-                return true;
-            }
-
-            const name = course.name.toLowerCase();
-
-            return tokens.every((token) => name.includes(token));
-        });
-
-        filteredCatalog = matching.slice(0, 8);
-
-        if (filteredCatalog.length === 0) {
-            const message = query === ''
-                ? (catalog.length === 0
-                    ? 'No courses are available yet.'
-                    : 'All available courses are already recorded.')
-                : 'No unadded courses match that search.';
-
-            suggestions.innerHTML = `<p class="course-suggestion__empty">${message}</p>`;
-            suggestions.hidden = false;
-            courseSearch.setAttribute('aria-expanded', 'true');
-            courseSearch.removeAttribute('aria-activedescendant');
-            activeSuggestion = -1;
-
-            return;
-        }
-
-        suggestions.innerHTML = filteredCatalog.map((course, index) => {
-            const meta = course.is_own_program
-                ? ''
-                : `<span class="course-suggestion__meta">${escapeHtml(course.program)}</span>`;
-
-            return `
-                <button
-                    type="button"
-                    class="course-suggestion"
-                    role="option"
-                    id="course-option-${course.id}"
-                    tabindex="-1"
-                    aria-selected="${index === 0 ? 'true' : 'false'}"
-                    data-course-option="${course.id}"
-                >
-                    <span>${escapeHtml(course.name)}</span>${meta}
-                </button>
-            `;
-        }).join('');
-
-        suggestions.hidden = false;
-        courseSearch.setAttribute('aria-expanded', 'true');
-        setActiveSuggestion(0);
-    };
-
-    const addCourse = (courseId) => {
-        const course = catalog.find((entry) => String(entry.id) === String(courseId));
+    const addExternalCourse = (courseId) => {
+        const course = state.catalog.find((entry) => Number(entry.id) === Number(courseId));
 
         if (!course) {
             return;
         }
 
-        if (courses.some((entry) => Number(entry.course_id) === Number(course.id))) {
-            toast({
-                title: 'Course already recorded',
-                message: `${course.name} is already in your completed courses.`,
-                tone: 'info',
-            });
-            closeSuggestions();
+        const node = state.nodes.find(
+            (entry) => !entry.is_elective
+                && Number(entry.placeholder_course_id ?? entry.course_id) === Number(course.id)
+                && recordForNode(entry) === null,
+        );
+        const semester = node?.semester ?? course.semester ?? state.targetSemester;
 
-            return;
-        }
-
-        const currentSemester = Number.parseInt(semesterSelect?.value ?? '', 10);
-        const recommendedSemester = Number.parseInt(course.semester, 10);
-        const semester = Number.isFinite(recommendedSemester)
-            ? recommendedSemester
-            : (Number.isFinite(currentSemester) ? currentSemester : (semesters[0] ?? 1));
-        const isCurrentSemester = Number.isFinite(currentSemester) && semester === currentSemester;
-
-        courses = [
-            ...courses,
-            {
-                course_id: course.id,
-                code: course.code,
-                name: course.name,
-                semester,
-                grade: isCurrentSemester ? 'N/A' : (grades[0]?.[0] ?? 'A'),
-            },
-        ];
-
-        renderCourses(course.id);
-        closeSuggestions();
-        courseSearch.value = '';
-        courseSearch.focus();
-
-        toast({
-            title: 'Course added',
-            message: `${course.name} was added to your completed courses. Save the profile to keep it.`,
-            tone: 'default',
+        addCourseRecord({
+            course_id: course.id,
+            code: course.code,
+            name: course.name,
+            semester,
+            grade: defaultGrade(semester),
+            curriculum_course_id: node?.id ?? null,
         });
+
+        courseSearch.value = '';
+        hideSuggestions();
+        markDirty();
+        renderAll();
     };
 
-    const loadCatalog = async (programId) => {
-        catalog = [];
-        closeSuggestions();
-
-        if (!catalogUrl) {
+    const openElectiveDialog = (node) => {
+        if (!dialog || !dialogResults) {
             return;
         }
 
-        try {
-            const url = programId
-                ? `${catalogUrl}?study_program=${encodeURIComponent(programId)}`
-                : catalogUrl;
-            const response = await fetch(url, {
-                headers: { Accept: 'application/json' },
-            });
+        state.activeNodeId = String(node.id);
+        dialogTitle.textContent = selectionFor(node) ? `Replace ${node.name}` : `Choose a course for ${node.name}`;
+        dialogSubtitle.textContent = `Semester ${node.semester} · choose a real course from the catalog for this slot.`;
+        if (dialogClear) {
+            dialogClear.hidden = !selectionFor(node);
+        }
+        dialogSearch.value = '';
+        renderElectiveResults(node, '');
+        openDialog(dialog);
+        window.setTimeout(() => dialogSearch?.focus(), 40);
+    };
 
-            if (!response.ok) {
+    const renderElectiveResults = (node, query) => {
+        if (!dialogResults) {
+            return;
+        }
+
+        const term = query.trim().toLowerCase();
+        const current = selectionFor(node);
+        const used = new Set(state.courses.map((course) => Number(course.course_id)));
+
+        if (current) {
+            used.delete(Number(current.course_id));
+        }
+
+        activeSelectionEntries().forEach(([slot, selection]) => {
+            if (String(slot) !== String(node.id)) {
+                used.add(Number(selection.course_id));
+            }
+        });
+
+        const results = state.catalog
+            .filter((course) => !used.has(Number(course.id)) && !course.is_placeholder)
+            .filter((course) => term === '' || `${course.name} ${course.code}`.toLowerCase().includes(term))
+            .slice(0, MAX_ELECTIVE_RESULTS);
+
+        dialogResults.innerHTML = results.map((course) => `
+            <button type="button" class="cw-result" data-elective-course="${course.id}">
+                <span class="cw-result__name">${escapeHtml(course.name)}</span>
+                <span class="cw-result__meta">${escapeHtml(course.program)} · Semester ${course.semester}</span>
+                <span class="cw-result__action">Choose</span>
+            </button>
+        `).join('');
+
+        if (dialogEmpty) {
+            dialogEmpty.hidden = results.length > 0;
+        }
+    };
+
+    const chooseElective = (courseId) => {
+        const node = nodeById(state.activeNodeId);
+        const course = state.catalog.find((entry) => Number(entry.id) === Number(courseId));
+
+        if (!node || !course) {
+            return;
+        }
+
+        const linked = state.courses.find(
+            (entry) => entry.curriculum_course_id !== null && Number(entry.curriculum_course_id) === Number(node.id),
+        );
+        const grade = linked?.grade ?? defaultGrade(node.semester);
+
+        state.selections.set(String(node.id), {
+            course_id: Number(course.id),
+            code: course.code,
+            name: course.name,
+        });
+        addCourseRecord({
+            course_id: course.id,
+            code: course.code,
+            name: course.name,
+            semester: node.semester,
+            grade,
+            curriculum_course_id: node.id,
+        });
+
+        markDirty();
+        closeDialog(dialog);
+        renderAll();
+    };
+
+    const clearElective = () => {
+        const node = nodeById(state.activeNodeId);
+
+        if (!node) {
+            return;
+        }
+
+        state.selections.delete(String(node.id));
+        state.courses = state.courses.filter(
+            (entry) => entry.curriculum_course_id === null || Number(entry.curriculum_course_id) !== Number(node.id),
+        );
+        markDirty();
+        closeDialog(dialog);
+        renderAll();
+    };
+
+    const loadCurriculum = async (programId) => {
+        const requestId = ++state.curriculumRequest;
+        const url = new URL(routes.curriculum, window.location.origin);
+
+        if (programId) {
+            url.searchParams.set('study_program', programId);
+        }
+
+        state.curriculumLoading = true;
+        updateSaveState();
+        board.classList.add('is-loading');
+
+        try {
+            const payload = await requestJson(url.toString());
+
+            if (requestId !== state.curriculumRequest) {
                 return;
             }
 
-            const payload = await response.json();
-            if (programSelect?.value === programId) {
-                catalog = Array.isArray(payload.courses) ? payload.courses : [];
-
-                if (document.activeElement === courseSearch) {
-                    openSuggestions();
-                }
-            }
+            state.programId = programId ? Number(programId) : null;
+            state.label = payload.curriculum.label;
+            state.program = payload.curriculum.program;
+            state.semesters = payload.curriculum.semesters ?? [];
+            state.nodes = payload.curriculum.nodes ?? [];
+            state.catalog = payload.catalog ?? [];
+            syncSemesterStates(targetSelect?.value ?? state.targetSemester);
+            markDirty();
+            renderAll();
         } catch (error) {
-            // The profile can still be saved if the catalog cannot be loaded.
+            if (programSelect) {
+                programSelect.value = state.programId ? String(state.programId) : '';
+            }
+
+            toast({
+                title: 'Could not switch study program',
+                message: error.message,
+                tone: 'error',
+            });
+        } finally {
+            if (requestId === state.curriculumRequest) {
+                state.curriculumLoading = false;
+                board.classList.remove('is-loading');
+                updateSaveState();
+            }
         }
     };
 
-    courseSearch.addEventListener('input', openSuggestions);
+    const applySnapshot = () => {
+        state.programId = snapshot.programId;
+        state.targetSemester = snapshot.targetSemester;
+        state.label = snapshot.label;
+        state.program = snapshot.program;
+        state.semesters = clone(snapshot.semesters);
+        state.nodes = clone(snapshot.nodes);
+        state.catalog = clone(snapshot.catalog);
+        state.courses = clone(snapshot.courses);
+        state.selections = new Map(snapshot.selections.map(([key, value]) => [key, { ...value }]));
+        state.curriculumRequest += 1;
+        state.curriculumLoading = false;
+        board.classList.remove('is-loading');
+        applyFields(snapshot.fields);
+        markDirty(false);
+        renderAll();
+    };
 
-    courseSearch.addEventListener('click', () => {
-        if (suggestions.hidden) {
-            openSuggestions();
+    const save = async () => {
+        if (state.saving || state.curriculumLoading) {
+            return;
+        }
+
+        const fields = readFields();
+        const activeIds = activeNodeIds();
+
+        state.saving = true;
+        updateSaveState();
+
+        try {
+            await requestJson(routes.profile, {
+                method: 'PUT',
+                body: JSON.stringify({
+                    name: fields.name.trim() === '' ? null : fields.name.trim(),
+                    study_program_id: fields.study_program_id ? Number(fields.study_program_id) : null,
+                    target_semester: Number(fields.target_semester),
+                    cohort_year: fields.cohort_year ? Number(fields.cohort_year) : null,
+                    gpa: fields.gpa === '' ? null : Number(fields.gpa),
+                    completed_courses: state.courses.map((course) => ({
+                        course_id: Number(course.course_id),
+                        curriculum_course_id: course.curriculum_course_id !== null && activeIds.has(String(course.curriculum_course_id))
+                            ? Number(course.curriculum_course_id)
+                            : null,
+                        semester: Number(course.semester),
+                        grade: course.grade,
+                    })),
+                    elective_selections: activeSelectionEntries().map(([slot, selection]) => ({
+                        curriculum_course_id: Number(slot),
+                        course_id: Number(selection.course_id),
+                    })),
+                }),
+            });
+
+            state.saving = false;
+            syncSemesterStates(fields.target_semester);
+            snapshot = captureSnapshot();
+            markDirty(false);
+            toast({
+                title: 'Profile saved',
+                message: 'Your curriculum, courses, and elective choices are now stored.',
+                tone: 'default',
+            });
+        } catch (error) {
+            state.saving = false;
+            updateSaveState();
+
+            const validationMessage = Object.values(error.payload?.errors ?? {})
+                .flat()
+                .find(Boolean);
+
+            toast({
+                title: 'Could not save profile',
+                message: validationMessage ?? error.message,
+                tone: 'error',
+            });
+        }
+    };
+
+    form.addEventListener('click', (event) => {
+        const toggle = event.target.closest('[data-toggle-course]');
+
+        if (toggle) {
+            const node = nodeById(toggle.closest('[data-node-id]')?.dataset.nodeId);
+
+            if (node) {
+                toggleNode(node);
+            }
+
+            return;
+        }
+
+        const swap = event.target.closest('[data-swap-elective]');
+
+        if (swap) {
+            const node = nodeById(swap.closest('[data-node-id]')?.dataset.nodeId);
+
+            if (node) {
+                openElectiveDialog(node);
+            }
+
+            return;
+        }
+
+        const remove = event.target.closest('[data-remove-course]');
+
+        if (remove) {
+            const row = remove.closest('[data-course-id]');
+            const record = state.courses.find(
+                (course) => Number(course.course_id) === Number(row?.dataset.courseId)
+                    && String(course.curriculum_course_id ?? '') === String(row?.dataset.curriculumCourseId ?? ''),
+            );
+
+            if (record) {
+                removeCourseRecord(record);
+                markDirty();
+                renderAll();
+            }
+        }
+    });
+
+    form.addEventListener('change', (event) => {
+        const row = event.target.closest('[data-course-id]');
+        const record = row
+            ? state.courses.find(
+                (course) => Number(course.course_id) === Number(row.dataset.courseId)
+                    && String(course.curriculum_course_id ?? '') === String(row.dataset.curriculumCourseId ?? ''),
+            )
+            : null;
+
+        if (event.target.matches('[data-course-grade]') && record) {
+            record.grade = event.target.value;
+            markDirty();
+            renderBoard();
+            updateStats();
+            return;
+        }
+
+        if (event.target.matches('[data-course-semester]') && record) {
+            record.semester = Number(event.target.value);
+            markDirty();
+            renderCourses();
+            return;
+        }
+
+        if (event.target === programSelect) {
+            loadCurriculum(event.target.value);
+            return;
+        }
+
+        if (event.target === targetSelect) {
+            syncSemesterStates(event.target.value);
+            renderBoard();
+            markDirty();
+            return;
+        }
+
+        markDirty();
+    });
+
+    form.addEventListener('input', (event) => {
+        if (event.target === courseSearch) {
+            showSuggestions(courseSearch.value);
+            return;
+        }
+
+        if (event.target.matches('input, textarea')) {
+            markDirty();
         }
     });
 
     courseSearch.addEventListener('keydown', (event) => {
-        const isOpen = !suggestions.hidden;
-
         if (event.key === 'ArrowDown') {
             event.preventDefault();
-
-            if (isOpen) {
-                setActiveSuggestion(activeSuggestion + 1);
-            } else {
-                openSuggestions();
-            }
-
+            moveSuggestion(1);
             return;
         }
 
         if (event.key === 'ArrowUp') {
             event.preventDefault();
-
-            if (isOpen) {
-                setActiveSuggestion(activeSuggestion - 1);
-            }
-
+            moveSuggestion(-1);
             return;
         }
 
         if (event.key === 'Enter') {
-            event.preventDefault();
+            const active = suggestions.querySelector('.cw-suggestion.is-active') ?? suggestions.querySelector('[data-course-id]');
 
-            if (!isOpen) {
-                openSuggestions();
-
-                return;
+            if (active) {
+                event.preventDefault();
+                addExternalCourse(active.dataset.courseId);
             }
-
-            if (activeSuggestion >= 0 && filteredCatalog[activeSuggestion]) {
-                addCourse(filteredCatalog[activeSuggestion].id);
-            }
-
-            return;
         }
 
-        if (event.key === 'Escape' && isOpen) {
-            event.preventDefault();
-            closeSuggestions();
+        if (event.key === 'Escape') {
+            hideSuggestions();
         }
+    });
+
+    courseSearch.addEventListener('blur', () => {
+        window.setTimeout(hideSuggestions, 150);
     });
 
     suggestions.addEventListener('click', (event) => {
-        const option = event.target.closest('[data-course-option]');
+        const option = event.target.closest('[data-course-id]');
 
-        if (!option) {
-            return;
-        }
-
-        addCourse(option.dataset.courseOption);
-    });
-
-    document.addEventListener('click', (event) => {
-        if (!suggestions.hidden && !event.target.closest('.course-combobox')) {
-            closeSuggestions();
+        if (option) {
+            addExternalCourse(option.dataset.courseId);
         }
     });
 
-    courseBody.addEventListener('click', (event) => {
-        const removeButton = event.target.closest('[data-remove-course]');
+    dialogSearch?.addEventListener('input', () => {
+        const node = nodeById(state.activeNodeId);
 
-        if (!removeButton) {
-            return;
-        }
-
-        const row = removeButton.closest('[data-course-id]');
-
-        if (!row) {
-            return;
-        }
-
-        const course = courses.find((entry) => String(entry.course_id) === row.dataset.courseId);
-        courses = courses.filter((entry) => String(entry.course_id) !== row.dataset.courseId);
-        renderCourses();
-
-        toast({
-            title: 'Course removed',
-            message: `${course?.name ?? 'The course'} was removed from the course list.`,
-            tone: 'info',
-        });
-    });
-
-    courseBody.addEventListener('change', (event) => {
-        const row = event.target.closest('[data-course-id]');
-
-        if (!row) {
-            return;
-        }
-
-        const course = courses.find((entry) => String(entry.course_id) === row.dataset.courseId);
-
-        if (!course) {
-            return;
-        }
-
-        if (event.target.matches('[data-course-semester]')) {
-            course.semester = Number.parseInt(event.target.value, 10);
-        }
-
-        if (event.target.matches('[data-course-grade]')) {
-            course.grade = event.target.value;
-            renderCourses();
+        if (node) {
+            renderElectiveResults(node, dialogSearch.value);
         }
     });
 
-    const resetExperienceFields = (focus = true) => {
-        if (experienceTitle) {
-            experienceTitle.value = '';
+    dialogResults?.addEventListener('click', (event) => {
+        const option = event.target.closest('[data-elective-course]');
+
+        if (option) {
+            chooseElective(option.dataset.electiveCourse);
         }
-
-        if (experienceOrganization) {
-            experienceOrganization.value = '';
-        }
-
-        [experienceStartMonth, experienceStartYear, experienceEndMonth, experienceEndYear].forEach((select) => {
-            if (select) {
-                select.value = '';
-            }
-        });
-
-        if (experienceDescription) {
-            experienceDescription.value = '';
-        }
-
-        if (focus) {
-            experienceTitle?.focus();
-        }
-    };
-
-    const openExperiencePanel = () => {
-        if (!experiencePanel) {
-            return;
-        }
-
-        experiencePanel.hidden = false;
-
-        if (openExperienceButton) {
-            openExperienceButton.hidden = true;
-            openExperienceButton.setAttribute('aria-expanded', 'true');
-        }
-
-        experienceTitle?.focus();
-    };
-
-    const closeExperiencePanel = ({ reset = true, focus = true } = {}) => {
-        if (!experiencePanel) {
-            return;
-        }
-
-        experiencePanel.hidden = true;
-
-        if (openExperienceButton) {
-            openExperienceButton.hidden = false;
-            openExperienceButton.setAttribute('aria-expanded', 'false');
-        }
-
-        if (reset) {
-            resetExperienceFields(false);
-        }
-
-        if (focus) {
-            openExperienceButton?.focus();
-        }
-    };
-
-    const addExperience = () => {
-        const title = experienceTitle?.value.trim() ?? '';
-        const organization = experienceOrganization?.value.trim() ?? '';
-        const startMonth = experienceStartMonth?.value ?? '';
-        const startYear = experienceStartYear?.value ?? '';
-        const endMonth = experienceEndMonth?.value ?? '';
-        const endYear = experienceEndYear?.value ?? '';
-        const description = experienceDescription?.value.trim() ?? '';
-        const type = experienceType?.value ?? 'Project';
-
-        if (title === '') {
-            toast({
-                title: 'Add a title',
-                message: 'Give the experience a short title before adding it.',
-                tone: 'error',
-            });
-            experienceTitle?.focus();
-
-            return;
-        }
-
-        if (organization === '') {
-            toast({
-                title: 'Add an organisation',
-                message: 'Name the company, campus, or course behind this experience.',
-                tone: 'error',
-            });
-            experienceOrganization?.focus();
-
-            return;
-        }
-
-        if (startMonth === '' || startYear === '' || endMonth === '' || endYear === '') {
-            toast({
-                title: 'Add a start and end date',
-                message: 'Choose a month and year for both dates.',
-                tone: 'error',
-            });
-
-            return;
-        }
-
-        const startKey = (Number(startYear) * 12) + months.indexOf(startMonth);
-        const endKey = (Number(endYear) * 12) + months.indexOf(endMonth);
-
-        if (!Number.isFinite(startKey) || !Number.isFinite(endKey) || endKey < startKey) {
-            toast({
-                title: 'Check the dates',
-                message: 'The end date must be the same as or later than the start date.',
-                tone: 'error',
-            });
-
-            return;
-        }
-
-        experiences = [
-            ...experiences,
-            {
-                type,
-                title,
-                organization,
-                start_month: startMonth,
-                start_year: Number(startYear),
-                end_month: endMonth,
-                end_year: Number(endYear),
-                description,
-            },
-        ];
-
-        renderExperiences(experiences.length - 1);
-        closeExperiencePanel();
-
-        toast({
-            title: 'Experience added',
-            message: `${title} was added. Save the profile to keep it.`,
-            tone: 'default',
-        });
-    };
-
-    openExperienceButton?.addEventListener('click', openExperiencePanel);
-    cancelExperienceButton?.addEventListener('click', () => closeExperiencePanel());
-    addExperienceButton?.addEventListener('click', addExperience);
-
-    experienceList?.addEventListener('click', (event) => {
-        const removeButton = event.target.closest('[data-remove-experience]');
-
-        if (!removeButton) {
-            return;
-        }
-
-        const entry = removeButton.closest('[data-experience-index]');
-
-        if (!entry) {
-            return;
-        }
-
-        const index = Number.parseInt(entry.dataset.experienceIndex, 10);
-        const removed = experiences[index];
-        experiences = experiences.filter((_, entryIndex) => entryIndex !== index);
-        renderExperiences();
-
-        toast({
-            title: 'Experience removed',
-            message: `${removed?.title ?? 'The entry'} was removed from the profile.`,
-            tone: 'info',
-        });
     });
 
-    experiencePanel?.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') {
-            event.preventDefault();
-            closeExperiencePanel();
+    dialogClear?.addEventListener('click', clearElective);
 
-            return;
-        }
-
-        if (event.key !== 'Enter' || event.target.tagName !== 'INPUT') {
-            return;
-        }
-
-        event.preventDefault();
-        addExperience();
-    });
-
-    programSelect?.addEventListener('change', async () => {
-        await loadCatalog(programSelect.value);
-        closeSuggestions();
-    });
-
-    interestsInput?.addEventListener('input', updateSnapshot);
-    gpaInput?.addEventListener('input', updateSnapshot);
-    gpaInput?.addEventListener('blur', () => {
-        const value = Number.parseFloat(gpaInput.value);
-
-        if (Number.isFinite(value)) {
-            gpaInput.value = Math.min(4, Math.max(0, value)).toFixed(2);
-        }
-
-        updateSnapshot();
-    });
-    semesterSelect?.addEventListener('change', updateSnapshot);
-
-    form.addEventListener('submit', async (event) => {
-        event.preventDefault();
-
-        if (saving) {
-            return;
-        }
-
-        saving = true;
-
-        if (submitButton) {
-            submitButton.disabled = true;
-        }
-
-        const payload = {
-            name: form.querySelector('#profile-name')?.value.trim() || null,
-            study_program_id: programSelect?.value ? Number(programSelect.value) : null,
-            current_semester: Number(semesterSelect?.value),
-            academic_year: form.querySelector('#academic-year')?.value || null,
-            cohort_year: form.querySelector('#profile-cohort-year')?.value
-                ? Number(form.querySelector('#profile-cohort-year').value)
-                : null,
-            gpa: gpaInput?.value !== '' ? Number(gpaInput.value) : null,
-            interests: splitInterests(interestsInput?.value),
-            goals: null,
-            completed_courses: courses.map((course) => ({
-                course_id: Number(course.course_id),
-                semester: Number(course.semester),
-                grade: course.grade,
-            })),
-            experiences: experiences.map((entry) => ({
-                type: entry.type,
-                title: entry.title,
-                organization: entry.organization,
-                start_month: entry.start_month,
-                start_year: Number(entry.start_year),
-                end_month: entry.end_month,
-                end_year: Number(entry.end_year),
-                description: entry.description || null,
-            })),
-        };
-
-        try {
-            const response = await fetch(data.routes?.profile ?? '/profile', {
-                method: 'PUT',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': csrfToken(),
-                },
-                body: JSON.stringify(payload),
-            });
-
-            if (!response.ok) {
-                const error = await response.json().catch(() => null);
-                const message = error?.errors
-                    ? Object.values(error.errors).flat()[0]
-                    : error?.message ?? 'The profile could not be saved.';
-
-                toast({
-                    title: 'Could not save the profile',
-                    message,
-                    tone: 'error',
-                });
-
-                return;
-            }
-
-            initialCourses = cloneEntries(courses);
-            initialExperiences = cloneEntries(experiences);
-            initialFields = readFields();
-            updateSnapshot();
-
-            toast({
-                title: 'Profile saved',
-                message: 'Your profile has been updated.',
-                tone: 'default',
-            });
-        } catch (error) {
-            toast({
-                title: 'Could not save the profile',
-                message: 'The server could not be reached. Please try again.',
-                tone: 'error',
-            });
-        } finally {
-            saving = false;
-
-            if (submitButton) {
-                submitButton.disabled = false;
-            }
-        }
+    dialog?.addEventListener('close', () => {
+        state.activeNodeId = null;
     });
 
     resetButton?.addEventListener('click', () => {
-        applyFields(initialFields);
-        courses = cloneEntries(initialCourses);
-        experiences = cloneEntries(initialExperiences);
-        renderCourses();
-        renderExperiences();
-        closeExperiencePanel({ focus: false });
-        closeSuggestions();
-        loadCatalog(programSelect?.value);
-
+        applySnapshot();
         toast({
-            title: 'Profile reset',
-            message: 'The last saved profile has been restored.',
+            title: 'Changes reset',
+            message: 'The page is back to the last saved profile.',
             tone: 'info',
         });
     });
 
-    renderCourses();
-    renderExperiences();
-    updateSnapshot();
+    form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        save();
+    });
+
+    window.addEventListener('beforeunload', (event) => {
+        if (!state.dirty) {
+            return;
+        }
+
+        event.preventDefault();
+        event.returnValue = '';
+    });
+
+    applyFields(snapshot.fields);
+    renderAll();
 }

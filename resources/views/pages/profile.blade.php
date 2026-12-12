@@ -1,164 +1,142 @@
 @extends('layouts.app')
 
-@section('title', 'Academic Profile')
-@section('meta_description', 'Your study program, completed courses, interests, and experience used by the academic planner.')
+@section('title', 'Profile & Curriculum')
+@section('meta_description', 'Choose your study program, map your curriculum, and record completed courses in one place.')
+@section('body_class', 'page-profile page-curriculum-workspace')
 
 @section('content')
     @php
         $defaults = $profile['defaults'];
-        $completedCourses = collect($profile['completed_courses']);
-        $completedCount = $completedCourses->filter(fn (array $course): bool => $course['grade'] !== 'N/A')->count();
-        $inProgressCount = $completedCourses->filter(fn (array $course): bool => $course['grade'] === 'N/A')->count();
-        $formatPeriod = function (array $entry): string {
-            $start = trim(($entry['start_month'] ?? '').' '.($entry['start_year'] ?? ''));
-            $end = trim(($entry['end_month'] ?? '').' '.($entry['end_year'] ?? ''));
-
-            return $start === $end || $end === '' ? $start : $start.' – '.$end;
+        $counts = $curriculum['counts'];
+        $nodesBySemester = collect($curriculum['nodes'])->groupBy('semester');
+        $semesters = collect($curriculum['semesters']);
+        $gradeOptions = array_keys($profile['grades']);
+        $gradeLabel = fn (string $grade): string => match ($grade) {
+            'N/G' => 'No grade',
+            'N/A' => 'In progress',
+            default => $grade,
         };
+        $radius = 42;
+        $circumference = 2 * M_PI * $radius;
+        $progressOffset = $circumference * (1 - ($counts['progress'] / 100));
+        $completedCount = collect($profile['completed_courses'])->count();
     @endphp
 
     <x-page-hero
-        title="The context behind every recommendation."
-        subtitle="A useful recommendation starts with an honest picture of what you have studied, what you are curious about, and where you want to go."
+        title="One place for your profile and your curriculum."
+        subtitle="Choose your study program, mark the courses you have already taken, and watch the rest of your degree take shape."
     >
         <x-slot:aside>
-            <div class="profile-illustration">
-                <svg viewBox="0 0 360 240" role="img" aria-labelledby="profile-illustration-title">
-                    <title id="profile-illustration-title">An academic planning illustration with books, a rising chart, and a graduation cap</title>
-                    <rect width="360" height="240" fill="var(--color-accent-soft)" />
-                    <path d="M44 196h272" stroke="var(--color-line-strong)" stroke-width="1.5" stroke-linecap="round" />
-                    <path d="M66 196v-34c0-4 3-7 7-7h40c4 0 7 3 7 7v34" fill="var(--color-paper)" stroke="var(--color-accent)" stroke-width="1.8" />
-                    <path d="M66 162h54" stroke="var(--color-line-strong)" stroke-width="1.2" />
-                    <path d="M78 174h30M78 183h20" stroke="var(--color-line-strong)" stroke-width="1.2" stroke-linecap="round" />
-                    <path class="illustration-bar" d="M148 196v-42M174 196v-66M200 196v-30M226 196v-88" stroke="var(--color-accent)" stroke-width="12" stroke-linecap="round" opacity=".18" />
-                    <path class="illustration-line" pathLength="1" d="M148 154l26-24 26 36 26-58" fill="none" stroke="var(--color-accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
-                    <circle class="illustration-node" cx="148" cy="154" r="4" fill="var(--color-paper)" stroke="var(--color-accent)" stroke-width="2" />
-                    <circle class="illustration-node" cx="174" cy="130" r="4" fill="var(--color-paper)" stroke="var(--color-accent)" stroke-width="2" />
-                    <circle class="illustration-node" cx="200" cy="166" r="4" fill="var(--color-paper)" stroke="var(--color-accent)" stroke-width="2" />
-                    <circle class="illustration-node" cx="226" cy="108" r="4" fill="var(--color-paper)" stroke="var(--color-accent)" stroke-width="2" />
-                    <path d="M262 96l30-14 30 14-30 14Z" fill="var(--color-paper)" stroke="var(--color-accent)" stroke-width="1.8" stroke-linejoin="round" />
-                    <path d="M272 101v13c0 4 9 7 20 7s20-3 20-7v-13" fill="none" stroke="var(--color-accent)" stroke-width="1.8" stroke-linecap="round" />
-                    <path d="M322 96v20" stroke="var(--color-accent)" stroke-width="1.8" stroke-linecap="round" />
-                    <path d="M60 214h240" stroke="var(--color-line)" stroke-width="1" stroke-linecap="round" />
-                </svg>
+            <div class="cw-hero">
+                <div class="cw-hero__ring">
+                    <svg viewBox="0 0 100 100" aria-hidden="true">
+                        <circle class="cw-hero__track" cx="50" cy="50" r="{{ $radius }}" />
+                        <circle
+                            class="cw-hero__value"
+                            cx="50"
+                            cy="50"
+                            r="{{ $radius }}"
+                            style="stroke-dasharray: {{ $circumference }}; stroke-dashoffset: {{ $progressOffset }};"
+                        />
+                    </svg>
+                    <div class="cw-hero__ring-label">
+                        <strong data-curriculum-progress>{{ $counts['progress'] }}%</strong>
+                        <span>recorded</span>
+                    </div>
+                </div>
+                <dl class="cw-hero__stats">
+                    <div>
+                        <dt>Courses recorded</dt>
+                        <dd><span data-curriculum-completed>{{ $counts['completed'] }}</span> / {{ $counts['courses'] }}</dd>
+                    </div>
+                    <div>
+                        <dt>Elective slots</dt>
+                        <dd><span data-curriculum-selected>{{ $counts['selected_electives'] }}</span> of {{ $counts['elective'] }}</dd>
+                    </div>
+                    <div>
+                        <dt>Curriculum</dt>
+                        <dd data-curriculum-program>{{ $curriculum['program'] }}</dd>
+                    </div>
+                </dl>
             </div>
         </x-slot:aside>
     </x-page-hero>
 
-    <div class="page-shell profile-layout">
-        <aside class="profile-aside" aria-label="Profile summary">
-            <div class="profile-aside__panel">
-                <p class="profile-aside__title">Profile snapshot</p>
-                <div class="profile-snapshot">
-                    <div>
-                        <p class="profile-snapshot__value" data-snapshot-gpa>{{ $defaults['gpa'] !== null ? number_format($defaults['gpa'], 2) : '—' }}</p>
-                        <p class="profile-snapshot__label">Current GPA</p>
-                    </div>
-                    <div>
-                        <p class="profile-snapshot__value" data-snapshot-semester>{{ str_pad((string) $defaults['current_semester'], 2, '0', STR_PAD_LEFT) }}</p>
-                        <p class="profile-snapshot__label">Semester</p>
-                    </div>
-                    <div>
-                        <p class="profile-snapshot__value" data-snapshot-courses>{{ $completedCourses->count() }}</p>
-                        <p class="profile-snapshot__label">Completed courses</p>
-                    </div>
-                    <div>
-                        <p class="profile-snapshot__value" data-snapshot-interests>{{ count($profile['interests']) }}</p>
-                        <p class="profile-snapshot__label">Interests</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="profile-aside__panel">
-                <p class="profile-aside__title">How this is used</p>
-                <p class="profile-aside__copy">
-                    Recommendations skip courses you have recorded, follow the active curriculum, and use your interests
-                    to rank the remaining courses.
-                </p>
-                <div class="readiness-list">
-                    <span class="readiness-item"><x-icon name="database" :size="12" /> Course history &amp; grades</span>
-                    <span class="readiness-item"><x-icon name="target" :size="12" /> Interest alignment</span>
-                    <span class="readiness-item"><x-icon name="route" :size="12" /> Curriculum sequencing</span>
-                </div>
-            </div>
-        </aside>
-
-        <form class="profile-form" id="profile-form" data-profile-form>
-            <section class="form-section" aria-labelledby="profile-academic-title">
-                <div class="form-section__head">
-                    <span class="form-section__number" aria-hidden="true">01</span>
-                    <div>
-                        <h2 class="form-section__title" id="profile-academic-title">Academic details</h2>
-                        <p class="form-section__desc">The basics that anchor your curriculum position.</p>
-                    </div>
+    <div class="page-shell cw-shell">
+        <form class="cw-form" id="profile-form" data-profile-form>
+            <section class="cw-toolbar" aria-labelledby="profile-details-title">
+                <div class="cw-toolbar__intro">
+                    <p class="cw-eyebrow">Profile setup</p>
+                    <h2 id="profile-details-title">Set up your study profile.</h2>
+                    <p>Your program sets the curriculum below. Semester and cohort year keep your progress aligned.</p>
                 </div>
 
-                <div class="form-grid form-grid--two">
-                    <div class="field form-grid__full">
-                        <label for="profile-name" class="form-label">Full name</label>
+                <div class="cw-fields">
+                    <div class="cw-field cw-field--half">
+                        <label class="cw-label" for="profile-name">Full name</label>
                         <input
                             id="profile-name"
                             name="name"
                             type="text"
-                            class="form-control"
+                            class="cw-control"
                             value="{{ $defaults['name'] }}"
                             placeholder="Your name"
                             autocomplete="name"
                         >
-                        <p class="form-hint">Used for the header and advisor exports.</p>
                     </div>
-                    <div class="field">
-                        <label for="study-program" class="form-label">Study program</label>
-                        <select id="study-program" name="study_program_id" class="form-control form-select" aria-describedby="study-program-hint">
-                            <option value="" @selected(!$defaults['study_program_id'])>Choose your study program</option>
+
+                    <div class="cw-field cw-field--half">
+                        <label class="cw-label" for="study-program">Study program</label>
+                        <select
+                            id="study-program"
+                            name="study_program_id"
+                            class="cw-control cw-select"
+                            aria-describedby="study-program-hint"
+                            data-profile-program
+                        >
+                            <option value="" @selected(! $defaults['study_program_id'])>Choose a study program</option>
                             @foreach ($profile['programs'] as $program)
                                 <option value="{{ $program['id'] }}" @selected($program['id'] === $defaults['study_program_id'])>
                                     {{ $program['name'] }}
                                 </option>
                             @endforeach
                         </select>
-                        <p class="form-hint" id="study-program-hint">
-                            Save your study program to open recommendations.
-                        </p>
+                        <p class="cw-hint" id="study-program-hint">The curriculum updates as soon as you choose.</p>
                     </div>
-                    <div class="field">
-                        <label for="current-semester" class="form-label">Current semester</label>
-                        <select id="current-semester" name="current_semester" class="form-control form-select" data-profile-semester>
+
+                    <div class="cw-field">
+                        <label class="cw-label" for="target-semester">Target semester</label>
+                        <select id="target-semester" name="target_semester" class="cw-control cw-select" data-profile-target>
                             @foreach ($profile['semesters'] as $semester)
-                                <option value="{{ $semester }}" @selected((string) $semester === (string) $defaults['current_semester'])>
+                                <option value="{{ $semester }}" @selected((string) $semester === (string) $defaults['target_semester'])>
                                     Semester {{ $semester }}
                                 </option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="field">
-                        <label for="academic-year" class="form-label">Academic year</label>
-                        <select id="academic-year" name="academic_year" class="form-control form-select">
-                            @foreach (config('pathway.profile.academic_years') as $year)
-                                <option value="{{ $year }}" @selected($year === $defaults['academic_year'])>{{ $year }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="field">
-                        <label for="profile-cohort-year" class="form-label">Cohort year</label>
+
+
+                    <div class="cw-field">
+                        <label class="cw-label" for="profile-cohort-year">Cohort year</label>
                         <input
                             id="profile-cohort-year"
                             name="cohort_year"
                             type="number"
-                            class="form-control"
+                            class="cw-control"
                             min="2000"
                             max="2100"
                             value="{{ $defaults['cohort_year'] }}"
-                            placeholder="e.g. 2024"
+                            placeholder="2024"
                         >
                     </div>
-                    <div class="field">
-                        <label for="profile-gpa" class="form-label">Current GPA</label>
+
+                    <div class="cw-field">
+                        <label class="cw-label" for="profile-gpa">Current GPA</label>
                         <input
                             id="profile-gpa"
                             name="gpa"
                             type="number"
-                            class="form-control"
+                            class="cw-control"
                             min="0"
                             max="4"
                             step="0.01"
@@ -166,248 +144,294 @@
                             placeholder="3.50"
                             data-profile-gpa
                         >
-                        <p class="form-hint">Optional. Leave blank if you do not want to record it.</p>
                     </div>
                 </div>
             </section>
 
-            <section class="form-section" aria-labelledby="profile-courses-title">
-                <div class="form-section__head">
-                    <span class="form-section__number" aria-hidden="true">02</span>
+            <section class="cw-board" aria-labelledby="curriculum-board-title">
+                <header class="cw-board__head">
                     <div>
-                        <h2 class="form-section__title" id="profile-courses-title">Completed courses</h2>
-                        <p class="form-section__desc">Search courses from every study program and record the ones you have taken.</p>
+                        <p class="cw-eyebrow">Curriculum map</p>
+                        <h2 id="curriculum-board-title" data-curriculum-title>{{ $curriculum['label'] }}</h2>
+                        <p class="cw-board__subtitle" data-curriculum-subtitle>
+                            {{ $curriculum['program'] }} · {{ $counts['courses'] }} course slots · {{ $counts['semesters'] }} semesters
+                        </p>
                     </div>
+                    <div class="cw-board__counts">
+                        <span><strong data-curriculum-completed>{{ $counts['completed'] }}</strong> recorded</span>
+                        <span><strong>{{ $counts['mandatory'] }}</strong> mandatory</span>
+                        <span><strong>{{ $counts['elective'] }}</strong> elective</span>
+                    </div>
+                </header>
+
+                <div class="cw-board__legend">
+                    <span><span class="cw-dot cw-dot--done"></span> Recorded</span>
+                    <span><span class="cw-dot cw-dot--empty"></span> Not yet</span>
+                    <span><x-icon name="swap" :size="14" /> Replace an elective</span>
+                    <p>Click a course to mark it taken. Click an elective slot to choose the actual course.</p>
                 </div>
 
-                <div class="field">
-                    <label for="course-search" class="form-label">Add a completed course</label>
-                    <div class="course-combobox">
-                        <input
-                            id="course-search"
-                            type="text"
-                            class="form-control"
-                            placeholder="Search by course name"
-                            autocomplete="off"
-                            role="combobox"
-                            aria-autocomplete="list"
-                            aria-expanded="false"
-                            aria-controls="course-suggestions"
-                            data-course-search
+                <div class="cw-semesters" data-curriculum-board>
+                    @foreach ($semesters as $semester)
+                        @php
+                            $semesterNodes = $nodesBySemester->get($semester['number'], collect());
+                            $recorded = $semesterNodes->where('completed', true)->count();
+                        @endphp
+                        <section
+                            @class(['cw-semester', 'is-current' => $semester['state'] === 'current', 'is-past' => $semester['state'] === 'past'])
+                            data-semester="{{ $semester['number'] }}"
                         >
-                        <div class="course-suggestions" id="course-suggestions" role="listbox" aria-label="Course suggestions" hidden data-course-suggestions></div>
-                    </div>
-                    <p class="form-hint">Courses from other study programs can be added. Duplicate courses are ignored.</p>
-                </div>
-
-                <div class="completed-course-list table-scroll" style="margin-top: 1rem;">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th scope="col">Course</th>
-                                <th scope="col">Semester</th>
-                                <th scope="col">Grade</th>
-                                <th scope="col"><span class="visually-hidden">Remove</span></th>
-                            </tr>
-                        </thead>
-                        <tbody data-completed-courses>
-                            @foreach ($profile['completed_courses'] as $course)
-                                <tr data-course-id="{{ $course['course_id'] }}" data-course-code="{{ $course['code'] }}">
-                                    <td>
-                                        <span class="course-cell__name">{{ $course['name'] }}</span>
-                                    </td>
-                                    <td>
-                                        <select class="form-select semester-select" aria-label="Semester for {{ $course['name'] }}" data-course-semester>
-                                            @foreach ($profile['semesters'] as $semester)
-                                                <option value="{{ $semester }}" @selected($semester === $course['semester'])>{{ $semester }}</option>
-                                            @endforeach
-                                        </select>
-                                    </td>
-                                    <td>
-                                        <select class="form-select grade-select" aria-label="Grade for {{ $course['name'] }}" data-course-grade>
-                                            @foreach (array_keys($profile['grades']) as $grade)
-                                                <option value="{{ $grade }}" @selected($grade === $course['grade'])>{{ $grade === 'N/G' ? 'No grade' : $grade }}</option>
-                                            @endforeach
-                                        </select>
-                                    </td>
-                                    <td style="text-align: right;">
-                                        <button type="button" class="remove-course" data-remove-course aria-label="Remove {{ $course['name'] }}">
-                                            <x-icon name="trash" :size="14" />
-                                        </button>
-                                    </td>
-                                </tr>
-                            @endforeach
-                        </tbody>
-                    </table>
-                    <p class="course-table-empty" data-course-empty hidden>No completed courses yet. Search above to add your first course.</p>
-                </div>
-                <p class="form-hint" data-course-total aria-live="polite">
-                    {{ $completedCourses->count() }} courses · {{ $completedCount }} completed, {{ $inProgressCount }} in progress.
-                </p>
-                <p class="form-hint">N/A marks a course that is currently in progress.</p>
-            </section>
-
-            <section class="form-section" aria-labelledby="profile-interests-title">
-                <div class="form-section__head">
-                    <span class="form-section__number" aria-hidden="true">03</span>
-                    <div>
-                        <h2 class="form-section__title" id="profile-interests-title">Interests</h2>
-                        <p class="form-section__desc">What do you want to go deeper into?</p>
-                    </div>
-                </div>
-
-                <div class="field">
-                    <label for="profile-interests" class="form-label">Interests</label>
-                    <input
-                        id="profile-interests"
-                        name="interests"
-                        type="text"
-                        class="form-control"
-                        value="{{ implode(', ', $profile['interests']) }}"
-                        placeholder="e.g. data analytics, enterprise systems, product design"
-                        data-profile-interests
-                    >
-                    <p class="form-hint">Separate interests with commas. These influence how recommended courses are ranked; they do not change curriculum requirements.</p>
-                </div>
-            </section>
-
-            <section class="form-section" aria-labelledby="profile-experience-title">
-                <div class="form-section__head">
-                    <span class="form-section__number" aria-hidden="true">04</span>
-                    <div>
-                        <h2 class="form-section__title" id="profile-experience-title">Experience</h2>
-                        <p class="form-section__desc">Internships, certifications, projects, or MBKM participation.</p>
-                    </div>
-                </div>
-
-                <div class="experience-list" data-experience-list>
-                    @foreach ($profile['experience'] as $entry)
-                        <article class="experience-entry" data-experience-entry data-experience-index="{{ $loop->index }}">
-                            <div class="experience-entry__main">
-                                <span class="experience-entry__icon" aria-hidden="true">
-                                    <x-icon name="layers" :size="14" />
-                                </span>
+                            <header class="cw-semester__head">
                                 <div>
-                                    <p class="experience-entry__type">{{ $entry['type'] }}</p>
-                                    <h3 class="experience-entry__title">{{ $entry['title'] }}</h3>
-                                    <p class="experience-entry__meta">{{ $entry['organization'] }} · {{ $formatPeriod($entry) }}</p>
-                                    @if ($entry['description'])
-                                        <p class="experience-entry__description">{{ $entry['description'] }}</p>
-                                    @endif
+                                    <h3>{{ $semester['label'] }}</h3>
+                                    <span>{{ $semester['term'] }}</span>
                                 </div>
+                                <span class="cw-semester__count" data-semester-count>{{ $recorded }}/{{ $semesterNodes->count() }}</span>
+                            </header>
+
+                            <div class="cw-semester__courses">
+                                @forelse ($semesterNodes as $node)
+                                    <div
+                                        @class([
+                                            'cw-course',
+                                            'is-completed' => $node['completed'],
+                                            'is-elective' => $node['is_elective'],
+                                            'has-selection' => $node['has_selection'],
+                                        ])
+                                        data-node-id="{{ $node['id'] }}"
+                                        data-node-course-id="{{ $node['course_id'] }}"
+                                    >
+                                        <button
+                                            type="button"
+                                            class="cw-course__toggle"
+                                            data-toggle-course
+                                            aria-pressed="{{ $node['completed'] ? 'true' : 'false' }}"
+                                        >
+                                            <span class="cw-course__check"><x-icon name="check" :size="12" /></span>
+                                            <span class="cw-course__copy">
+                                                <span class="cw-course__name">{{ $node['name'] }}</span>
+                                                @if ($node['is_elective'])
+                                                    <span class="cw-course__meta">
+                                                        <span class="cw-course__tag">
+                                                            Elective{{ $node['slot_count'] > 1 ? ' '.$node['slot'].' of '.$node['slot_count'] : '' }}
+                                                        </span>
+                                                    </span>
+                                                @endif
+                                            </span>
+                                        </button>
+                                        @if ($node['is_elective'])
+                                            <button
+                                                type="button"
+                                                class="cw-course__swap"
+                                                data-swap-elective
+                                                aria-label="Replace elective slot {{ $node['name'] }}"
+                                                title="Replace elective slot"
+                                            >
+                                                <x-icon name="swap" :size="14" />
+                                            </button>
+                                        @endif
+                                    </div>
+                                @empty
+                                    <p class="cw-semester__empty">No courses in this semester.</p>
+                                @endforelse
                             </div>
-                            <button
-                                type="button"
-                                class="experience-entry__remove"
-                                data-remove-experience
-                                aria-label="Remove {{ $entry['title'] }}"
-                            >
-                                <x-icon name="trash" :size="14" />
-                            </button>
-                        </article>
+                        </section>
                     @endforeach
                 </div>
 
-                <div class="experience-actions">
-                    <x-button
-                        type="button"
-                        variant="secondary"
-                        size="sm"
-                        icon="plus"
-                        aria-expanded="false"
-                        aria-controls="add-experience-panel"
-                        data-experience-open
-                    >
-                        Add experience
-                    </x-button>
-                </div>
-
-                <div class="add-experience-panel" id="add-experience-panel" data-experience-panel hidden>
-                    <div class="add-experience-panel__grid">
-                        <div class="field">
-                            <label for="experience-type" class="form-label">Type</label>
-                            <select id="experience-type" class="form-control form-select" data-experience-type>
-                                @foreach ($profile['experience_types'] as $type)
-                                    <option value="{{ $type }}">{{ $type }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="field">
-                            <label for="experience-title" class="form-label">Title</label>
-                            <input id="experience-title" type="text" class="form-control" placeholder="e.g. Data Analyst Intern" data-experience-title>
-                        </div>
-                        <div class="field form-grid__full">
-                            <label for="experience-organization" class="form-label">Organisation</label>
-                            <input id="experience-organization" type="text" class="form-control" placeholder="Company, campus, or course" data-experience-organization>
-                        </div>
-                        <div class="form-grid__full experience-dates">
-                            <div>
-                                <span class="form-label">Start date</span>
-                                <div class="experience-date">
-                                    <select class="form-control form-select" aria-label="Start month" data-experience-start-month>
-                                        <option value="">Month</option>
-                                        @foreach ($profile['experience_months'] as $month)
-                                            <option value="{{ $month }}">{{ $month }}</option>
-                                        @endforeach
-                                    </select>
-                                    <select class="form-control form-select" aria-label="Start year" data-experience-start-year>
-                                        <option value="">Year</option>
-                                        @foreach ($profile['experience_years'] as $year)
-                                            <option value="{{ $year }}">{{ $year }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </div>
-                            <div>
-                                <span class="form-label">End date</span>
-                                <div class="experience-date">
-                                    <select class="form-control form-select" aria-label="End month" data-experience-end-month>
-                                        <option value="">Month</option>
-                                        @foreach ($profile['experience_months'] as $month)
-                                            <option value="{{ $month }}">{{ $month }}</option>
-                                        @endforeach
-                                    </select>
-                                    <select class="form-control form-select" aria-label="End year" data-experience-end-year>
-                                        <option value="">Year</option>
-                                        @foreach ($profile['experience_years'] as $year)
-                                            <option value="{{ $year }}">{{ $year }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="field form-grid__full">
-                            <label for="experience-description" class="form-label">Short description</label>
-                            <input id="experience-description" type="text" class="form-control" placeholder="One sentence about what you did" data-experience-description>
-                        </div>
-                    </div>
-                    <div class="add-experience-panel__actions">
-                        <x-button type="button" variant="ghost" size="sm" data-experience-cancel>
-                            Cancel
-                        </x-button>
-                        <x-button type="button" variant="secondary" size="sm" icon="plus" data-add-experience>
-                            Add entry
-                        </x-button>
+                <div class="cw-board-empty" data-curriculum-empty @if ($counts['courses'] > 0) hidden @endif>
+                    <span class="cw-board-empty__icon"><x-icon name="graduation-cap" :size="22" /></span>
+                    <div>
+                        <h3>Choose a study program to open your curriculum.</h3>
+                        <p>The curriculum map, elective slots, and progress follow the program selected above.</p>
                     </div>
                 </div>
             </section>
 
-            <div class="profile-actions">
-                <div class="profile-actions__buttons">
-                    <x-button type="button" variant="ghost" icon="refresh" data-reset-profile>Reset profile</x-button>
-                    <x-button type="submit" variant="primary" icon="save">Save profile</x-button>
+            <div class="cw-lower">
+                <section class="cw-panel cw-panel--courses" aria-labelledby="recorded-courses-title">
+                    <header class="cw-panel__head">
+                        <div>
+                            <p class="cw-eyebrow">Your record</p>
+                            <h2 id="recorded-courses-title">Recorded courses</h2>
+                            <p>Courses you marked on the board appear here. Add transfer or cross-program courses with the search below.</p>
+                        </div>
+                        <span class="cw-panel__badge" data-course-count>{{ $completedCount }} {{ $completedCount === 1 ? 'course' : 'courses' }}</span>
+                    </header>
+
+                    <div class="cw-search">
+                        <label class="cw-label" for="course-search">Add a course you have taken</label>
+                        <div class="cw-combobox">
+                            <span class="cw-combobox__icon"><x-icon name="search" :size="16" /></span>
+                            <input
+                                id="course-search"
+                                type="text"
+                                class="cw-control"
+                                placeholder="Search by course name or code"
+                                autocomplete="off"
+                                role="combobox"
+                                aria-autocomplete="list"
+                                aria-expanded="false"
+                                aria-controls="course-suggestions"
+                                data-course-search
+                            >
+                            <div class="cw-suggestions" id="course-suggestions" role="listbox" aria-label="Course suggestions" hidden data-course-suggestions></div>
+                        </div>
+                        <p class="cw-hint">External courses are allowed. Courses already in your record are filtered out.</p>
+                    </div>
+
+                    <div class="cw-table-wrap">
+                        <table class="cw-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Course</th>
+                                    <th scope="col">Semester</th>
+                                    <th scope="col">Grade</th>
+                                    <th scope="col"><span class="visually-hidden">Remove</span></th>
+                                </tr>
+                            </thead>
+                            <tbody data-completed-courses>
+                                @foreach ($profile['completed_courses'] as $course)
+                                    <tr
+                                        data-course-id="{{ $course['course_id'] }}"
+                                        data-curriculum-course-id="{{ $course['curriculum_course_id'] }}"
+                                        data-course-code="{{ $course['code'] }}"
+                                        data-course-name="{{ $course['name'] }}"
+                                    >
+                                        <td>
+                                            <div class="cw-table__course">
+                                                <span class="cw-table__name">{{ $course['name'] }}</span>
+                                                @if (! $course['curriculum_course_id'])
+                                                    <span class="cw-table__meta"><span class="cw-chip">External</span></span>
+                                                @endif
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <select class="cw-control cw-select cw-select--compact" aria-label="Semester for {{ $course['name'] }}" data-course-semester>
+                                                @foreach ($profile['semesters'] as $semester)
+                                                    <option value="{{ $semester }}" @selected($semester === $course['semester'])>{{ $semester }}</option>
+                                                @endforeach
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <select class="cw-control cw-select cw-select--compact" aria-label="Grade for {{ $course['name'] }}" data-course-grade>
+                                                @foreach ($gradeOptions as $grade)
+                                                    <option value="{{ $grade }}" @selected($grade === $course['grade'])>{{ $gradeLabel($grade) }}</option>
+                                                @endforeach
+                                            </select>
+                                        </td>
+                                        <td class="cw-table__action">
+                                            <button type="button" class="cw-icon-button" data-remove-course aria-label="Remove {{ $course['name'] }}">
+                                                <x-icon name="trash" :size="14" />
+                                            </button>
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                        <div class="cw-table__empty" data-course-empty @if ($completedCount > 0) hidden @endif>
+                            <span><x-icon name="book-open" :size="20" /></span>
+                            <p>No courses recorded yet. Click courses on the board or search above.</p>
+                        </div>
+                    </div>
+
+                    <p class="cw-hint" data-course-total aria-live="polite">
+                        {{ $completedCount }} {{ $completedCount === 1 ? 'course' : 'courses' }} · grades can be updated above.
+                    </p>
+                </section>
+
+                <aside class="cw-panel cw-guide" aria-labelledby="curriculum-guide-title">
+                    <p class="cw-eyebrow">How it works</p>
+                    <h2 id="curriculum-guide-title">A curriculum you can read.</h2>
+                    <ol class="cw-guide__steps">
+                        <li>
+                            <span>01</span>
+                            <div>
+                                <h3>Choose your program</h3>
+                                <p>The board switches to that program’s active curriculum immediately.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span>02</span>
+                            <div>
+                                <h3>Mark what is done</h3>
+                                <p>Each click records a course, its semester, and a grade you can refine.</p>
+                            </div>
+                        </li>
+                        <li>
+                            <span>03</span>
+                            <div>
+                                <h3>Replace elective slots</h3>
+                                <p>Search the catalog to put a real course into a concentration or elective slot.</p>
+                            </div>
+                        </li>
+                    </ol>
+                    <div class="cw-guide__note">
+                        <x-icon name="info" :size="16" />
+                        <p>Changes stay in the browser until you save. The planner uses the saved record.</p>
+                    </div>
+                </aside>
+            </div>
+
+            <div class="cw-savebar">
+                <p class="cw-savebar__status" data-save-status>All changes saved.</p>
+                <div class="cw-savebar__actions">
+                    <x-button type="button" variant="ghost" icon="trash" class="button-danger-text" data-reset-all>Reset all</x-button>
+                    <x-button type="button" variant="ghost" icon="refresh" data-reset-profile>Reset changes</x-button>
+                    <x-button type="submit" variant="primary" icon="save" data-save-profile>Save profile</x-button>
                 </div>
             </div>
         </form>
     </div>
 @endsection
 
+@push('dialogs')
+    <x-reset-all-dialog />
+    <dialog class="cw-dialog" data-elective-dialog aria-labelledby="elective-dialog-title">
+        <div class="cw-dialog__panel">
+            <header class="cw-dialog__head">
+                <div>
+                    <p class="cw-eyebrow">Elective replacement</p>
+                    <h2 id="elective-dialog-title" data-elective-title>Choose a course</h2>
+                    <p data-elective-subtitle>Pick the actual course that fills this slot.</p>
+                </div>
+                <button type="button" class="cw-icon-button" data-dialog-close aria-label="Close elective search">
+                    <x-icon name="close" :size="16" />
+                </button>
+            </header>
+
+            <div class="cw-dialog__body">
+                <div class="cw-combobox">
+                    <span class="cw-combobox__icon"><x-icon name="search" :size="16" /></span>
+                    <input
+                        type="search"
+                        class="cw-control"
+                        placeholder="Search the course catalog"
+                        autocomplete="off"
+                        data-elective-search
+                        aria-label="Search the course catalog"
+                    >
+                </div>
+                <div class="cw-dialog__results" data-elective-results></div>
+                <p class="cw-dialog__empty" data-elective-empty hidden>No matching course in the catalog. Try another name or code.</p>
+            </div>
+
+            <footer class="cw-dialog__foot">
+                <button type="button" class="cw-text-button" data-elective-clear hidden>Use the placeholder slot</button>
+                <x-button type="button" variant="ghost" data-dialog-close>Cancel</x-button>
+            </footer>
+        </div>
+    </dialog>
+@endpush
+
 @push('page-data')
     <x-json-data :data="[
         'profile' => $profile,
+        'curriculum' => $curriculum,
         'student' => $student,
         'routes' => [
             'profile' => route('profile.update'),
+            'curriculum' => route('profile.curriculum'),
         ],
     ]" />
 @endpush
