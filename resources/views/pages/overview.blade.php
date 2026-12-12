@@ -31,15 +31,15 @@
                 <div>
                     <h1 class="overview-hero__title">See the shape of your degree before you choose.</h1>
                     <p class="overview-hero__lede">
-                        Pathway reads your study program's curriculum, your recorded courses, and your interests
+                        Pathway reads your study program's curriculum and your recorded courses
                         to turn the whole degree into a plan you can actually follow.
                     </p>
                     <div class="overview-hero__actions">
                         <x-button href="{{ route('recommendations') }}" variant="primary" icon-after="arrow-right">
                             Explore recommendations
                         </x-button>
-                        <x-button href="{{ route('pathways') }}" variant="secondary">
-                            View course pathways
+                        <x-button href="{{ route('profile') }}" variant="secondary">
+                            Open your curriculum
                         </x-button>
                     </div>
                     <div class="overview-hero__micro">
@@ -51,7 +51,7 @@
 
                 <div class="overview-hero__visual">
                     <div class="overview-hero__visual-note">
-                        <span>Semester {{ $student['semester'] }}</span>
+                        <span>Target semester {{ $student['target_semester'] }}</span>
                         <span>{{ $overview['completedCount'] }} of {{ $overview['totalCourses'] }} courses recorded</span>
                     </div>
 
@@ -116,7 +116,7 @@
                             </span>
                             <span class="sks-chart__legend-item">
                                 <span class="sks-chart__swatch sks-chart__swatch--current" aria-hidden="true"></span>
-                                Current semester
+                                Target semester
                             </span>
                             <span class="sks-chart__legend-item">
                                 <span class="sks-chart__swatch sks-chart__swatch--planned" aria-hidden="true"></span>
@@ -173,7 +173,7 @@
         <div class="page-shell">
             <x-section-heading
                 title="A shortlist tied to your curriculum."
-                description="Courses are pulled from the active curriculum, filtered against what you have completed, and ranked by your interests and recorded coursework."
+                description="Courses are pulled from the active curriculum, filtered against what you have completed, and ordered by your curriculum sequence and recorded coursework."
                 heading-id="overview-recommendations-title"
             >
                 <x-slot:aside>
@@ -217,8 +217,8 @@
                 heading-id="overview-pathway-title"
             >
                 <x-slot:aside>
-                    <x-button href="{{ route('pathways') }}" variant="secondary" size="sm" icon-after="arrow-right">
-                        Open pathway explorer
+                    <x-button href="{{ route('profile') }}" variant="secondary" size="sm" icon-after="arrow-right">
+                        Open profile &amp; curriculum
                     </x-button>
                 </x-slot:aside>
             </x-section-heading>
@@ -227,11 +227,11 @@
                 <div class="pathway-preview__inner scroll-x">
                     <div class="pathway-preview__track">
                         @foreach ($overview['previewPathway'] as $step)
-                            <div @class(['pathway-step', 'pathway-step--active' => $step['semester'] === $student['semester']])>
+                            <div @class(['pathway-step', 'pathway-step--active' => $step['semester'] === $student['target_semester']])>
                                 <span class="pathway-step__semester">Semester {{ $step['semester'] }}</span>
                                 <p class="pathway-step__name">{{ $step['name'] }}</p>
                                 <span class="pathway-step__tone">
-                                    {{ $step['semester'] === $student['semester'] ? 'Current semester' : ucfirst($step['tone']) }}
+                                    {{ $step['semester'] === $student['target_semester'] ? 'Target semester' : ucfirst($step['tone']) }}
                                 </span>
                             </div>
                         @endforeach
@@ -270,7 +270,7 @@
                         Review recommendations
                     </x-button>
                 </div>
-                <p class="closing-cta__note">Semester {{ $student['semester'] }} · {{ $overview['totalCourses'] }} curriculum courses.</p>
+                <p class="closing-cta__note">Target semester {{ $student['target_semester'] }} · {{ $overview['totalCourses'] }} curriculum courses.</p>
             </div>
 
             <svg class="closing-cta__pattern" viewBox="0 0 520 520" fill="none" aria-hidden="true">

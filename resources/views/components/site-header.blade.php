@@ -3,11 +3,8 @@
 @php
     $links = [
         ['label' => 'Overview', 'route' => 'overview'],
-        ['label' => 'Profile', 'route' => 'profile'],
+        ['label' => 'Profile & Curriculum', 'route' => 'profile'],
         ['label' => 'Recommendations', 'route' => 'recommendations'],
-        ['label' => 'Pathways', 'route' => 'pathways'],
-        // Insights is temporarily hidden until it is needed again.
-        // ['label' => 'Insights', 'route' => 'insights'],
         ['label' => 'Study Plan', 'route' => 'study-plan'],
     ];
 @endphp
