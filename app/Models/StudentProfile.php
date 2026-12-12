@@ -14,11 +14,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'name',
     'study_program_id',
     'current_semester',
+    'target_semester',
     'cohort_year',
     'academic_year',
     'gpa',
-    'interests',
-    'goals',
 ])]
 class StudentProfile extends Model
 {
@@ -40,9 +39,9 @@ class StudentProfile extends Model
         return $this->hasMany(StudentCourse::class);
     }
 
-    public function experiences(): HasMany
+    public function electiveSelections(): HasMany
     {
-        return $this->hasMany(StudentExperience::class);
+        return $this->hasMany(StudentElectiveSelection::class);
     }
 
     public function planItems(): HasMany
@@ -69,6 +68,13 @@ class StudentProfile extends Model
         return $this->name ?: 'Your profile';
     }
 
+    public function targetSemester(): int
+    {
+        $target = $this->target_semester ?? ((int) $this->current_semester + 1);
+
+        return max(1, min(8, (int) $target));
+    }
+
     /**
      * @return array<string, string>
      */
@@ -76,9 +82,9 @@ class StudentProfile extends Model
     {
         return [
             'current_semester' => 'integer',
+            'target_semester' => 'integer',
             'cohort_year' => 'integer',
             'gpa' => 'decimal:2',
-            'interests' => 'array',
         ];
     }
 }

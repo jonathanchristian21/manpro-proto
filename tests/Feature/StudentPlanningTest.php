@@ -40,6 +40,7 @@ class StudentPlanningTest extends TestCase
 
         $this->assertNull($profile->study_program_id);
         $this->assertSame(1, $profile->current_semester);
+        $this->assertSame(2, $profile->target_semester);
         $this->assertNull($profile->name);
 
         $this->get('/recommendations')
@@ -50,13 +51,13 @@ class StudentPlanningTest extends TestCase
 
         $this->putJson(route('profile.update'), [
             'study_program_id' => $program->id,
-            'current_semester' => 1,
+            'target_semester' => 1,
         ])->assertOk();
         $this->get('/recommendations')->assertOk()->assertDontSee('data-recommendations-setup-dialog');
 
         $this->putJson(route('profile.update'), [
             'study_program_id' => null,
-            'current_semester' => 1,
+            'target_semester' => 1,
         ])->assertOk();
         $this->get('/recommendations')->assertOk()->assertSee('data-recommendations-setup-dialog');
     }
@@ -82,51 +83,159 @@ class StudentPlanningTest extends TestCase
         $this->get('/recommendations')->assertSee('Already taken');
     }
 
-    public function test_profile_update_persists_courses_interests_and_experience(): void
+    public function test_profile_update_persists_courses_and_elective_selections(): void
     {
         [$program, $curriculum, $course] = $this->academicContext();
+        $placement = CurriculumCourse::query()->where('course_id', $course->id)->sole();
         $profile = app(StudentProfileService::class)->current();
+        $external = Course::factory()->create([
+            'code' => 'EXT101',
+            'name' => 'Cross-Program Analytics',
+        ]);
+        $placeholder = Course::factory()->create([
+            'code' => 'MK-KONSENTRASI',
+            'name' => 'MK Konsentrasi',
+            'is_placeholder' => true,
+        ]);
+        $slot = CurriculumCourse::factory()->elective()->create([
+            'curriculum_id' => $curriculum->id,
+            'course_id' => $placeholder->id,
+            'recommended_semester' => 6,
+            'slot' => 1,
+        ]);
+        $elective = Course::factory()->create([
+            'code' => 'BIS601',
+            'name' => 'Customer Analytics',
+        ]);
 
         $this->putJson(route('profile.update'), [
             'name' => 'Ayu Pratama',
             'study_program_id' => $program->id,
-            'current_semester' => 3,
-            'academic_year' => '2026/2027 Odd',
+            'target_semester' => 3,
             'cohort_year' => 2024,
             'gpa' => 3.62,
-            'interests' => ['data analytics', 'product design'],
             'completed_courses' => [
                 [
                     'course_id' => $course->id,
+                    'curriculum_course_id' => $placement->id,
                     'semester' => 2,
                     'grade' => 'A',
                 ],
-            ],
-            'experiences' => [
                 [
-                    'type' => 'Internship',
-                    'title' => 'Data Analyst Intern',
-                    'organization' => 'Northwind',
-                    'start_month' => 'Jun',
-                    'start_year' => 2025,
-                    'end_month' => 'Aug',
-                    'end_year' => 2025,
-                    'description' => 'Built weekly reporting dashboards.',
+                    'course_id' => $external->id,
+                    'curriculum_course_id' => null,
+                    'semester' => 3,
+                    'grade' => 'B+',
+                ],
+                [
+                    'course_id' => $elective->id,
+                    'curriculum_course_id' => $slot->id,
+                    'semester' => 6,
+                    'grade' => 'N/A',
+                ],
+            ],
+            'elective_selections' => [
+                [
+                    'curriculum_course_id' => $slot->id,
+                    'course_id' => $elective->id,
                 ],
             ],
         ])->assertOk()->assertJson(['message' => 'Profile saved.']);
 
-        $profile->refresh()->load(['courses', 'experiences']);
+        $profile->refresh()->load(['courses', 'electiveSelections']);
 
         $this->assertSame('Ayu Pratama', $profile->name);
         $this->assertSame($program->id, $profile->study_program_id);
-        $this->assertSame(3, $profile->current_semester);
+        $this->assertSame(3, $profile->target_semester);
         $this->assertSame(2024, $profile->cohort_year);
-        $this->assertSame(['data analytics', 'product design'], $profile->interests);
-        $this->assertSame($course->id, $profile->courses->first()->course_id);
-        $this->assertSame(2, $profile->courses->first()->semester_taken);
-        $this->assertSame('A', $profile->courses->first()->grade);
-        $this->assertSame('Data Analyst Intern', $profile->experiences->first()->title);
+        $this->assertSame('3.62', $profile->gpa);
+        $this->assertDatabaseHas('student_courses', [
+            'student_profile_id' => $profile->id,
+            'course_id' => $course->id,
+            'curriculum_course_id' => $placement->id,
+            'semester_taken' => 2,
+            'grade' => 'A',
+        ]);
+        $this->assertDatabaseHas('student_courses', [
+            'student_profile_id' => $profile->id,
+            'course_id' => $external->id,
+            'curriculum_course_id' => null,
+            'grade' => 'B+',
+        ]);
+        $this->assertDatabaseHas('student_elective_selections', [
+            'student_profile_id' => $profile->id,
+            'curriculum_course_id' => $slot->id,
+            'course_id' => $elective->id,
+        ]);
+
+        $curriculumResponse = $this->getJson(route('profile.curriculum', ['study_program' => $program->id]))
+            ->assertOk()
+            ->assertJsonPath('curriculum.counts.selected_electives', 1);
+        $electiveNode = collect($curriculumResponse->json('curriculum.nodes'))->firstWhere('id', $slot->id);
+        $this->assertTrue($electiveNode['completed']);
+        $this->assertSame('Customer Analytics', $electiveNode['name']);
+    }
+
+    public function test_target_semester_is_the_highlighted_curriculum_semester(): void
+    {
+        [$program] = $this->academicContext();
+
+        $this->putJson(route('profile.update'), [
+            'study_program_id' => $program->id,
+            'target_semester' => 4,
+        ])->assertOk();
+
+        $semesters = collect($this->getJson(route('profile.curriculum', ['study_program' => $program->id]))
+            ->assertOk()
+            ->json('curriculum.semesters'))
+            ->keyBy('number');
+
+        $this->assertSame('past', $semesters[3]['state']);
+        $this->assertSame('current', $semesters[4]['state']);
+        $this->assertSame('planned', $semesters[5]['state']);
+    }
+
+    public function test_profile_update_rejects_elective_slots_from_another_curriculum(): void
+    {
+        [$program] = $this->academicContext();
+        $otherProgram = StudyProgram::factory()->create();
+        $otherCurriculum = Curriculum::factory()->for($otherProgram)->create();
+        $placeholder = Course::factory()->create(['is_placeholder' => true]);
+        $slot = CurriculumCourse::factory()->elective()->create([
+            'curriculum_id' => $otherCurriculum->id,
+            'course_id' => $placeholder->id,
+        ]);
+        $elective = Course::factory()->create();
+
+        $this->putJson(route('profile.update'), [
+            'study_program_id' => $program->id,
+            'target_semester' => 3,
+            'elective_selections' => [
+                [
+                    'curriculum_course_id' => $slot->id,
+                    'course_id' => $elective->id,
+                ],
+            ],
+        ])->assertUnprocessable()->assertJsonValidationErrors('elective_selections');
+    }
+
+    public function test_profile_update_rejects_curriculum_slots_without_a_study_program(): void
+    {
+        [, , $course] = $this->academicContext();
+        $placement = CurriculumCourse::query()->where('course_id', $course->id)->sole();
+
+        $this->putJson(route('profile.update'), [
+            'study_program_id' => null,
+            'target_semester' => 3,
+            'completed_courses' => [
+                [
+                    'course_id' => $course->id,
+                    'curriculum_course_id' => $placement->id,
+                    'semester' => 1,
+                    'grade' => 'A',
+                ],
+            ],
+        ])->assertUnprocessable()->assertJsonValidationErrors('completed_courses');
     }
 
     public function test_profile_catalog_includes_courses_from_other_study_programs(): void
@@ -164,7 +273,7 @@ class StudentPlanningTest extends TestCase
 
         $this->putJson(route('profile.update'), [
             'study_program_id' => $program->id,
-            'current_semester' => 3,
+            'target_semester' => 3,
             'completed_courses' => [
                 [
                     'course_id' => $otherCourse->id,
@@ -247,7 +356,7 @@ class StudentPlanningTest extends TestCase
     {
         [, $curriculum, $completedCourse] = $this->academicContext();
         $profile = app(StudentProfileService::class)->current();
-        $profile->update(['current_semester' => 3]);
+        $profile->update(['current_semester' => 3, 'target_semester' => 4]);
         $profile->courses()->create([
             'course_id' => $completedCourse->id,
             'semester_taken' => 1,

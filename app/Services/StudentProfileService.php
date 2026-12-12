@@ -25,6 +25,7 @@ class StudentProfileService
             'user_id' => $user?->id,
             'name' => $user?->name === 'Test User' ? null : $user?->name,
             'current_semester' => 1,
+            'target_semester' => 2,
             'academic_year' => $this->defaultAcademicYear(),
         ]);
 
@@ -37,7 +38,7 @@ class StudentProfileService
             'studyProgram.faculty',
             'studyProgram.activeCurriculum',
             'courses.course',
-            'experiences',
+            'electiveSelections.course',
             'planItems.course',
         ]);
     }

@@ -4,10 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\StudentProfile;
 use App\Services\AcademicPlanService;
-use App\Services\InsightService;
 use App\Services\PathwayService;
 use App\Services\StudentProfileService;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
 
 class PageController extends Controller
 {
@@ -15,7 +15,6 @@ class PageController extends Controller
         private readonly StudentProfileService $profiles,
         private readonly AcademicPlanService $plan,
         private readonly PathwayService $pathways,
-        private readonly InsightService $insights,
     ) {}
 
     public function overview(): View
@@ -33,6 +32,7 @@ class PageController extends Controller
 
         return $this->page('profile', [
             'profile' => $this->plan->profilePage($profile),
+            'curriculum' => $this->pathways->build($profile),
         ], $profile);
     }
 
@@ -49,24 +49,9 @@ class PageController extends Controller
         return $this->page('recommendations', $this->plan->recommendationsPage($profile), $profile);
     }
 
-    public function pathways(): View
+    public function pathways(): RedirectResponse
     {
-        $profile = $this->profiles->current();
-        $pathways = $this->pathways->build($profile);
-
-        return $this->page('pathways', [
-            'pathways' => $pathways,
-            'recommendationIds' => $pathways['recommendation_ids'],
-        ], $profile);
-    }
-
-    public function insights(): View
-    {
-        $profile = $this->profiles->current();
-
-        return $this->page('insights', [
-            'insights' => $this->insights->build(),
-        ], $profile);
+        return redirect()->route('profile');
     }
 
     public function studyPlan(): View

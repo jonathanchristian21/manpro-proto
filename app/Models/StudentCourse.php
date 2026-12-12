@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['student_profile_id', 'course_id', 'semester_taken', 'grade'])]
+#[Fillable(['student_profile_id', 'curriculum_course_id', 'course_id', 'semester_taken', 'grade'])]
 class StudentCourse extends Model
 {
     /** @use HasFactory<StudentCourseFactory> */
@@ -17,6 +17,11 @@ class StudentCourse extends Model
     public function studentProfile(): BelongsTo
     {
         return $this->belongsTo(StudentProfile::class);
+    }
+
+    public function curriculumCourse(): BelongsTo
+    {
+        return $this->belongsTo(CurriculumCourse::class);
     }
 
     public function course(): BelongsTo

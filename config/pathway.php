@@ -9,14 +9,6 @@ return [
 
     'profile' => [
         'semesters' => range(1, 8),
-        'academic_years' => [
-            '2026/2027 Odd',
-            '2026/2027 Even',
-            '2027/2028 Odd',
-            '2027/2028 Even',
-            '2028/2029 Odd',
-            '2028/2029 Even',
-        ],
         'grades' => [
             'A' => 4.0,
             'B+' => 3.5,
@@ -28,17 +20,6 @@ return [
             'N/A' => null,
             'N/G' => null,
         ],
-        'experience_types' => [
-            'Internship',
-            'MBKM participation',
-            'Certification',
-            'Project',
-        ],
-        'experience_months' => [
-            'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-        ],
-        'experience_years' => range(2022, (int) date('Y') + 1),
     ],
 
     'survey_course_support' => json_decode(
@@ -63,9 +44,8 @@ return [
         'institution' => 'Petra Christian University',
         'links' => [
             ['label' => 'Overview', 'route' => 'overview'],
-            ['label' => 'Academic Profile', 'route' => 'profile'],
+            ['label' => 'Profile & Curriculum', 'route' => 'profile'],
             ['label' => 'Recommendations', 'route' => 'recommendations'],
-            ['label' => 'Course Pathways', 'route' => 'pathways'],
             ['label' => 'My Study Plan', 'route' => 'study-plan'],
         ],
     ],

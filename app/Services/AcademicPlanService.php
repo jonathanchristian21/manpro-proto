@@ -39,18 +39,18 @@ class AcademicPlanService
         $completedIds = $this->curriculum->completedCourseIds($profile);
         $currentSemester = max(1, (int) $profile->current_semester);
         $targetSemester = $this->targetSemester($profile);
-        $remaining = $assignments->whereNotIn('course_id', $completedIds);
+        $remaining = $assignments
+            ->whereNotIn('course_id', $completedIds)
+            ->unique('course_id')
+            ->reject(fn (CurriculumCourse $assignment): bool => (bool) $assignment->course->is_placeholder)
+            ->values();
 
-        $interestTokens = $this->tokens(implode(' ', [
-            implode(' ', $profile->interests ?? []),
-            (string) $profile->goals,
-            $profile->studyProgram->name,
-        ]));
+        $programTokens = $this->tokens($profile->studyProgram?->name ?? '');
 
         $historyTokens = $this->tokens($profile->courses
             ->map(fn ($course): string => $course->course->name)
             ->implode(' '));
-        $surveySupport = config('pathway.survey_course_support')[$profile->studyProgram->code] ?? [];
+        $surveySupport = config('pathway.survey_course_support')[$profile->studyProgram?->code] ?? [];
 
         $semesterTier = fn (int $semester): int => $semester < $currentSemester
             ? 0
@@ -61,7 +61,7 @@ class AcademicPlanService
                 $assignment,
                 $targetSemester,
                 $currentSemester,
-                $interestTokens,
+                $programTokens,
                 $historyTokens,
                 $curriculum,
                 $profile,
@@ -86,20 +86,7 @@ class AcademicPlanService
 
     public function targetSemester(StudentProfile $profile): int
     {
-        $assignments = $this->assignments($profile);
-        $completedIds = $this->curriculum->completedCourseIds($profile);
-        $currentSemester = max(1, (int) $profile->current_semester);
-        $remaining = $assignments->whereNotIn('course_id', $completedIds);
-
-        if ($remaining->where('recommended_semester', '<=', $currentSemester)->isNotEmpty()) {
-            return $currentSemester;
-        }
-
-        $next = $remaining
-            ->where('recommended_semester', '>', $currentSemester)
-            ->min('recommended_semester');
-
-        return (int) ($next ?: $currentSemester);
+        return $profile->targetSemester();
     }
 
     /**
@@ -197,45 +184,25 @@ class AcademicPlanService
         $completedCourses = $profile->courses
             ->map(fn ($course): array => [
                 'course_id' => $course->course_id,
+                'curriculum_course_id' => $course->curriculum_course_id,
                 'code' => $course->course->code,
                 'name' => $course->course->name,
                 'semester' => $course->semester_taken,
                 'grade' => $course->grade,
             ])
-            ->sortBy('semester')
+            ->sortBy([['semester', 'asc'], ['name', 'asc']])
             ->values()
             ->all();
 
-        $experience = $profile->experiences
-            ->map(fn ($entry): array => [
-                'type' => $entry->type,
-                'title' => $entry->title,
-                'organization' => $entry->organization,
-                'start_month' => $entry->start_month,
-                'start_year' => $entry->start_year,
-                'end_month' => $entry->end_month,
-                'end_year' => $entry->end_year,
-                'description' => $entry->description,
+        $electiveSelections = $profile->electiveSelections
+            ->map(fn ($selection): array => [
+                'curriculum_course_id' => $selection->curriculum_course_id,
+                'course_id' => $selection->course_id,
+                'code' => $selection->course->code,
+                'name' => $selection->course->name,
             ])
             ->values()
             ->all();
-
-        $interests = $profile->interests ?? [];
-        $hasAcademicDetails = filled($profile->name)
-            && $profile->study_program_id
-            && $profile->current_semester
-            && filled($profile->academic_year);
-
-        $readinessItems = [
-            ['label' => 'Academic details complete', 'done' => $hasAcademicDetails],
-            ['label' => 'GPA recorded', 'done' => $profile->gpa !== null],
-            ['label' => 'Completed courses recorded', 'done' => $completedCourses !== []],
-            ['label' => 'Interests recorded', 'done' => $interests !== []],
-            ['label' => 'Experience recorded', 'done' => $experience !== []],
-        ];
-
-        $readinessPercent = collect($readinessItems)
-            ->sum(fn (array $item): int => $item['done'] ? 20 : 0);
 
         return [
             'programs' => $programs,
@@ -243,25 +210,14 @@ class AcademicPlanService
                 'name' => $profile->name,
                 'study_program_id' => $profile->study_program_id,
                 'study_program' => $profile->studyProgram?->name,
-                'current_semester' => $profile->current_semester,
-                'academic_year' => $profile->academic_year,
+                'target_semester' => $profile->targetSemester(),
                 'cohort_year' => $profile->cohort_year,
                 'gpa' => $profile->gpa !== null ? (float) $profile->gpa : null,
-                'interests' => $interests,
-                'goals' => $profile->goals,
             ],
             'completed_courses' => $completedCourses,
-            'experience' => $experience,
-            'interests' => $interests,
-            'readiness' => [
-                'percent' => $readinessPercent,
-                'items' => $readinessItems,
-            ],
+            'elective_selections' => $electiveSelections,
             'grades' => config('pathway.profile.grades', []),
             'semesters' => config('pathway.profile.semesters', range(1, 8)),
-            'experience_types' => config('pathway.profile.experience_types', []),
-            'experience_months' => config('pathway.profile.experience_months', []),
-            'experience_years' => config('pathway.profile.experience_years', []),
             'catalog' => $this->catalog($profile->studyProgram),
             'catalog_url' => route('course-catalog'),
         ];
@@ -294,22 +250,30 @@ class AcademicPlanService
     {
         $assignments = $this->assignments($profile);
         $completedIds = $this->curriculum->completedCourseIds($profile);
+        $completedSlots = $profile->courses
+            ->whereNotNull('curriculum_course_id')
+            ->pluck('curriculum_course_id')
+            ->map(fn ($id): int => (int) $id)
+            ->all();
         $curriculum = $this->curriculum->activeCurriculum($profile);
         $totalCourses = $assignments->count();
-        $completedCount = $assignments->whereIn('course_id', $completedIds)->count();
+        $isCompleted = fn (CurriculumCourse $assignment): bool => in_array($assignment->id, $completedSlots, true)
+            || in_array($assignment->course_id, $completedIds, true);
+        $completedCount = $assignments->filter($isCompleted)->count();
         $progress = $totalCourses > 0 ? (int) round(($completedCount / $totalCourses) * 100) : 0;
+        $targetSemester = $profile->targetSemester();
 
         $semesters = collect(range(1, max(8, (int) $assignments->max('recommended_semester'))))
-            ->map(function (int $semester) use ($assignments, $completedIds, $profile): array {
+            ->map(function (int $semester) use ($assignments, $isCompleted, $targetSemester): array {
                 $semesterAssignments = $assignments->where('recommended_semester', $semester);
 
                 return [
                     'semester' => $semester,
                     'total' => $semesterAssignments->count(),
-                    'completed' => $semesterAssignments->whereIn('course_id', $completedIds)->count(),
-                    'state' => $semester < $profile->current_semester
+                    'completed' => $semesterAssignments->filter($isCompleted)->count(),
+                    'state' => $semester < $targetSemester
                         ? 'completed'
-                        : ($semester === $profile->current_semester ? 'current' : 'planned'),
+                        : ($semester === $targetSemester ? 'current' : 'planned'),
                 ];
             })
             ->all();
@@ -352,8 +316,8 @@ class AcademicPlanService
                     'progress' => $profile->gpa !== null ? (int) round(((float) $profile->gpa / 4) * 100) : 0,
                 ],
                 [
-                    'label' => 'Current semester',
-                    'value' => str_pad((string) $profile->current_semester, 2, '0', STR_PAD_LEFT),
+                    'label' => 'Target semester',
+                    'value' => str_pad((string) $targetSemester, 2, '0', STR_PAD_LEFT),
                     'unit' => null,
                     'note' => $profile->studyProgram?->name ?? 'Choose a study program',
                     'progress' => null,
@@ -397,7 +361,7 @@ class AcademicPlanService
             'program' => $program?->name ?? 'Choose a study program',
             'faculty' => $program?->faculty?->name,
             'cohort_year' => $profile->cohort_year,
-            'semester' => $profile->current_semester,
+            'target_semester' => $profile->targetSemester(),
             'gpa' => $profile->gpa !== null ? number_format((float) $profile->gpa, 2) : null,
             'curriculum' => $program?->activeCurriculum?->name ?? 'No active curriculum',
         ];
@@ -427,7 +391,7 @@ class AcademicPlanService
         return [
             'record_count' => number_format(CurriculumCourse::query()->count()).' curriculum placements',
             'data_period' => 'Active curriculum',
-            'course_count' => number_format(Course::query()->where('is_active', true)->count()).' courses',
+            'course_count' => number_format(Course::query()->where('is_active', true)->where('is_placeholder', false)->count()).' courses',
             'curriculum_count' => number_format(Curriculum::query()->where('is_active', true)->count()).' active curricula',
         ];
     }
@@ -445,7 +409,7 @@ class AcademicPlanService
     }
 
     /**
-     * @param  array<int, string>  $interestTokens
+     * @param  array<int, string>  $programTokens
      * @param  array<int, string>  $historyTokens
      * @return array<string, mixed>
      */
@@ -453,7 +417,7 @@ class AcademicPlanService
         CurriculumCourse $assignment,
         int $targetSemester,
         int $currentSemester,
-        array $interestTokens,
+        array $programTokens,
         array $historyTokens,
         ?Curriculum $curriculum,
         StudentProfile $profile,
@@ -461,11 +425,11 @@ class AcademicPlanService
     ): array {
         $course = $assignment->course;
         $courseTokens = $this->tokens($course->name.' '.$course->code);
-        $interestMatches = array_values(array_intersect($courseTokens, $interestTokens));
+        $programMatches = array_values(array_intersect($courseTokens, $programTokens));
         $historyMatches = array_values(array_intersect($courseTokens, $historyTokens));
 
         $score = $assignment->course_category === 'mandatory' ? 72 : 58;
-        $score += min(20, count($interestMatches) * 7);
+        $score += min(20, count($programMatches) * 7);
         $score += min(8, count($historyMatches) * 2);
         $score += max(0, 4 - abs($assignment->recommended_semester - $targetSemester));
         $score += min(6, $surveyCount * 2);
@@ -481,9 +445,9 @@ class AcademicPlanService
         };
 
         $categoryLabel = $assignment->course_category === 'elective' ? 'Elective' : 'Mandatory';
-        $interestSummary = $interestMatches === []
+        $programSummary = $programMatches === []
             ? null
-            : 'Interest alignment: '.Str::title(implode(', ', array_slice($interestMatches, 0, 3))).'.';
+            : 'Program alignment: '.Str::title(implode(', ', array_slice($programMatches, 0, 3))).'.';
 
         return [
             'course_id' => $course->id,
@@ -496,7 +460,7 @@ class AcademicPlanService
             'category_label' => $categoryLabel,
             'semester' => $assignment->recommended_semester,
             'focus' => $this->focusLabel($assignment->course_category, $assignment->recommended_semester),
-            'career_relevance' => $interestSummary ?? 'Curriculum requirement',
+            'career_relevance' => $programSummary ?? 'Curriculum requirement',
             'description' => $course->description
                 ?: $course->name.' is a '.strtolower($categoryLabel).' course in semester '.$assignment->recommended_semester.' of the '.($curriculum?->name ?? 'active').' curriculum.',
             'prerequisites' => [],

@@ -3,90 +3,118 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
+use App\Models\CurriculumCourse;
 use App\Models\StudyProgram;
 use App\Services\AcademicPlanService;
+use App\Services\PathwayService;
 use App\Services\StudentProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProfileController extends Controller
 {
     public function __construct(
         private readonly StudentProfileService $profiles,
         private readonly AcademicPlanService $plan,
+        private readonly PathwayService $pathways,
     ) {}
 
     public function update(Request $request): JsonResponse
     {
         $grades = array_keys(config('pathway.profile.grades', []));
-        $months = config('pathway.profile.experience_months', []);
 
         $validated = $request->validate([
             'name' => ['nullable', 'string', 'max:255'],
             'study_program_id' => ['present', 'nullable', 'integer', Rule::exists('study_programs', 'id')->where('is_active', true)],
-            'current_semester' => ['required', 'integer', 'between:1,8'],
-            'academic_year' => ['nullable', 'string', 'max:20'],
+            'target_semester' => ['required', 'integer', 'between:1,8'],
             'cohort_year' => ['nullable', 'integer', 'between:2000,2100'],
             'gpa' => ['nullable', 'numeric', 'between:0,4'],
-            'interests' => ['nullable', 'array', 'max:12'],
-            'interests.*' => ['string', 'max:100'],
-            'goals' => ['nullable', 'string', 'max:2000'],
             'completed_courses' => ['nullable', 'array', 'max:200'],
             'completed_courses.*.course_id' => ['required', 'integer', 'exists:courses,id'],
+            'completed_courses.*.curriculum_course_id' => ['nullable', 'integer', 'exists:curriculum_courses,id'],
             'completed_courses.*.semester' => ['required', 'integer', 'between:1,14'],
             'completed_courses.*.grade' => ['required', 'string', Rule::in($grades)],
-            'experiences' => ['nullable', 'array', 'max:20'],
-            'experiences.*.type' => ['required', 'string', 'max:50'],
-            'experiences.*.title' => ['required', 'string', 'max:255'],
-            'experiences.*.organization' => ['required', 'string', 'max:255'],
-            'experiences.*.start_month' => ['required', 'string', Rule::in($months)],
-            'experiences.*.start_year' => ['required', 'integer', 'between:2000,2100'],
-            'experiences.*.end_month' => ['required', 'string', Rule::in($months)],
-            'experiences.*.end_year' => ['required', 'integer', 'between:2000,2100'],
-            'experiences.*.description' => ['nullable', 'string', 'max:1000'],
+            'elective_selections' => ['nullable', 'array', 'max:100'],
+            'elective_selections.*.curriculum_course_id' => ['required', 'integer', 'distinct', 'exists:curriculum_courses,id'],
+            'elective_selections.*.course_id' => ['required', 'integer', 'distinct', 'exists:courses,id'],
         ]);
 
         $profile = $this->profiles->current();
+        $program = filled($validated['study_program_id'] ?? null)
+            ? StudyProgram::query()->with('activeCurriculum')->find($validated['study_program_id'])
+            : null;
+        $curriculumId = $program?->activeCurriculum?->id;
+
         $courses = collect($validated['completed_courses'] ?? [])
             ->unique('course_id')
             ->values();
-        $experiences = collect($validated['experiences'] ?? [])->values();
-        $interests = collect($validated['interests'] ?? [])
-            ->map(fn (string $interest): string => trim($interest))
-            ->filter()
-            ->unique()
-            ->values()
-            ->all();
+        $selections = collect($validated['elective_selections'] ?? [])
+            ->unique('curriculum_course_id')
+            ->values();
 
-        DB::transaction(function () use ($profile, $validated, $courses, $experiences, $interests): void {
+        if ($selections->isNotEmpty() && $curriculumId === null) {
+            throw ValidationException::withMessages([
+                'elective_selections' => 'Choose a study program before replacing elective slots.',
+            ]);
+        }
+
+        $linkedSlots = $courses->pluck('curriculum_course_id')->filter();
+        $this->ensurePlacementsBelongToCurriculum(
+            $curriculumId === null
+                ? []
+                : CurriculumCourse::query()
+                    ->where('curriculum_id', $curriculumId)
+                    ->whereIn('id', $linkedSlots)
+                    ->pluck('id')
+                    ->all(),
+            $linkedSlots->all(),
+            'completed_courses',
+        );
+
+        if ($curriculumId !== null) {
+            $this->ensurePlacementsBelongToCurriculum(
+                CurriculumCourse::query()
+                    ->where('curriculum_id', $curriculumId)
+                    ->where('course_category', 'elective')
+                    ->whereIn('id', $selections->pluck('curriculum_course_id'))
+                    ->pluck('id')
+                    ->all(),
+                $selections->pluck('curriculum_course_id')->all(),
+                'elective_selections',
+            );
+        }
+
+        DB::transaction(function () use ($profile, $validated, $courses, $selections): void {
             $profile->update([
                 'name' => filled($validated['name'] ?? null) ? trim($validated['name']) : null,
-                'study_program_id' => $validated['study_program_id'],
-                'current_semester' => $validated['current_semester'],
-                'academic_year' => $validated['academic_year'] ?? null,
+                'study_program_id' => $validated['study_program_id'] ?? null,
+                'target_semester' => $validated['target_semester'],
                 'cohort_year' => $validated['cohort_year'] ?? null,
                 'gpa' => $validated['gpa'] ?? null,
-                'interests' => $interests,
-                'goals' => filled($validated['goals'] ?? null) ? trim($validated['goals']) : null,
             ]);
 
             $profile->courses()->delete();
 
             foreach ($courses as $course) {
                 $profile->courses()->create([
+                    'curriculum_course_id' => $course['curriculum_course_id'] ?? null,
                     'course_id' => $course['course_id'],
                     'semester_taken' => $course['semester'],
                     'grade' => $course['grade'],
                 ]);
             }
 
-            $profile->experiences()->delete();
+            $profile->electiveSelections()->delete();
 
-            foreach ($experiences as $experience) {
-                $profile->experiences()->create($experience);
+            foreach ($selections as $selection) {
+                $profile->electiveSelections()->create([
+                    'curriculum_course_id' => $selection['curriculum_course_id'],
+                    'course_id' => $selection['course_id'],
+                ]);
             }
         });
 
@@ -108,6 +136,21 @@ class ProfileController extends Controller
         ]);
     }
 
+    public function curriculum(Request $request): JsonResponse
+    {
+        $program = $request->filled('study_program')
+            ? StudyProgram::query()
+                ->where('is_active', true)
+                ->with('activeCurriculum')
+                ->find($request->integer('study_program'))
+            : null;
+
+        return response()->json([
+            'curriculum' => $this->pathways->build($this->profiles->current(), $program),
+            'catalog' => $this->plan->catalog($program),
+        ]);
+    }
+
     public function completeCourse(Course $course): RedirectResponse
     {
         $profile = $this->profiles->current();
@@ -116,11 +159,17 @@ class ProfileController extends Controller
             return redirect()->route('recommendations');
         }
 
-        abort_unless($this->plan->assignments($profile)->contains('course_id', $course->id), 404);
+        $assignment = $this->plan->assignments($profile)->firstWhere('course_id', $course->id);
+
+        abort_if($assignment === null, 404);
 
         $entry = $profile->courses()->firstOrCreate(
             ['course_id' => $course->id],
-            ['semester_taken' => $profile->current_semester, 'grade' => 'N/G'],
+            [
+                'curriculum_course_id' => $assignment->id,
+                'semester_taken' => $profile->current_semester,
+                'grade' => 'N/G',
+            ],
         );
 
         return redirect()->to(route('recommendations').'#recommendation-list-title')
@@ -137,5 +186,20 @@ class ProfileController extends Controller
 
         return redirect()->to(route('recommendations').'#recommendation-list-title')
             ->with('recommendation_status', $removed ? 'Course marking undone.' : 'The course record has already changed.');
+    }
+
+    /**
+     * @param  array<int, int|string>  $found
+     * @param  array<int, int|string>  $expected
+     */
+    private function ensurePlacementsBelongToCurriculum(array $found, array $expected, string $field): void
+    {
+        if (count(array_diff(array_map('intval', $expected), array_map('intval', $found))) === 0) {
+            return;
+        }
+
+        throw ValidationException::withMessages([
+            $field => 'One or more curriculum slots do not belong to this study program.',
+        ]);
     }
 }
