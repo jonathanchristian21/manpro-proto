@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\Pivot;
 use InvalidArgumentException;
 
-#[Fillable(['curriculum_id', 'course_id', 'recommended_semester', 'course_category', 'notes'])]
+#[Fillable(['curriculum_id', 'course_id', 'recommended_semester', 'slot', 'course_category', 'notes'])]
 #[Guarded(['id'])]
 class CurriculumCourse extends Pivot
 {
@@ -38,6 +38,7 @@ class CurriculumCourse extends Pivot
     {
         return [
             'recommended_semester' => 'integer',
+            'slot' => 'integer',
         ];
     }
 

@@ -16,17 +16,24 @@ class CurriculumService
      */
     public function assignments(StudentProfile $profile): Collection
     {
-        $curriculum = $profile->studyProgram?->activeCurriculum;
+        return $this->assignmentsForProgram($profile->studyProgram);
+    }
 
-        if (! $curriculum) {
+    /**
+     * @return Collection<int, CurriculumCourse>
+     */
+    public function assignmentsForProgram(?StudyProgram $program): Collection
+    {
+        if (! $program?->activeCurriculum) {
             return collect();
         }
 
         return CurriculumCourse::query()
             ->with('course')
-            ->where('curriculum_id', $curriculum->id)
+            ->where('curriculum_id', $program->activeCurriculum->id)
             ->orderBy('recommended_semester')
             ->orderBy('course_id')
+            ->orderBy('slot')
             ->get();
     }
 
@@ -39,7 +46,7 @@ class CurriculumService
 
         return CurriculumCourse::query()
             ->with(['course', 'curriculum.studyProgram'])
-            ->whereHas('course', fn (Builder $query): Builder => $query->where('is_active', true))
+            ->whereHas('course', fn (Builder $query): Builder => $query->where('is_active', true)->where('is_placeholder', false))
             ->whereHas('curriculum', fn (Builder $query): Builder => $query->where('is_active', true))
             ->get()
             ->groupBy('course_id')

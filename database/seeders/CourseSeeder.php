@@ -19,6 +19,7 @@ class CourseSeeder extends Seeder
                     'name' => $course['name'],
                     'description' => null,
                     'is_active' => true,
+                    'is_placeholder' => AcademicData::isPlaceholderCourse($course['name']),
                 ],
             );
         }

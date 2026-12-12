@@ -22,6 +22,7 @@ class CourseFactory extends Factory
             'name' => fake()->words(3, true),
             'description' => fake()->sentence(),
             'is_active' => true,
+            'is_placeholder' => false,
         ];
     }
 

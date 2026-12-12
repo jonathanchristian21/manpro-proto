@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['code', 'name', 'description', 'is_active'])]
+#[Fillable(['code', 'name', 'description', 'is_active', 'is_placeholder'])]
 class Course extends Model
 {
     /** @use HasFactory<CourseFactory> */
@@ -19,7 +19,7 @@ class Course extends Model
     {
         return $this->belongsToMany(Curriculum::class, 'curriculum_courses')
             ->using(CurriculumCourse::class)
-            ->withPivot(['id', 'recommended_semester', 'course_category', 'notes'])
+            ->withPivot(['id', 'recommended_semester', 'slot', 'course_category', 'notes'])
             ->withTimestamps();
     }
 
@@ -35,6 +35,7 @@ class Course extends Model
     {
         return [
             'is_active' => 'boolean',
+            'is_placeholder' => 'boolean',
         ];
     }
 }

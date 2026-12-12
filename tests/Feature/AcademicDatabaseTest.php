@@ -95,7 +95,7 @@ class AcademicDatabaseTest extends TestCase
         $this->assertSame(42, StudyProgram::count());
         $this->assertSame(41, Curriculum::count());
         $this->assertSame(787, Course::count());
-        $this->assertSame(1765, CurriculumCourse::count());
+        $this->assertSame(1775, CurriculumCourse::count());
 
         $this->assertTrue(StudyProgram::where('code', 'ITEP')->doesntHave('curricula')->exists());
         $this->assertSame(

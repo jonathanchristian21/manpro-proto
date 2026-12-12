@@ -11,7 +11,7 @@ use RuntimeException;
 class CurriculumCourseSeeder extends Seeder
 {
     /**
-     * Seed the recommended semester and category for every curriculum course.
+     * Seed the recommended semester, category, and slot for every curriculum course.
      */
     public function run(): void
     {
@@ -32,6 +32,8 @@ class CurriculumCourseSeeder extends Seeder
                 );
             }
 
+            $keptIds = [];
+
             foreach ($semesters as $semester => $assignments) {
                 foreach ($assignments as $assignment) {
                     $courseId = $courseIds->get($assignment['name']);
@@ -42,19 +44,31 @@ class CurriculumCourseSeeder extends Seeder
                         );
                     }
 
-                    CurriculumCourse::updateOrCreate(
-                        [
-                            'curriculum_id' => $curriculum->id,
-                            'course_id' => $courseId,
-                            'recommended_semester' => $semester,
-                        ],
-                        [
-                            'course_category' => $assignment['category'],
-                            'notes' => null,
-                        ],
-                    );
+                    $slots = max(1, (int) ($assignment['slots'] ?? 1));
+
+                    for ($slot = 1; $slot <= $slots; $slot++) {
+                        $placement = CurriculumCourse::updateOrCreate(
+                            [
+                                'curriculum_id' => $curriculum->id,
+                                'course_id' => $courseId,
+                                'recommended_semester' => $semester,
+                                'slot' => $slot,
+                            ],
+                            [
+                                'course_category' => $assignment['category'],
+                                'notes' => null,
+                            ],
+                        );
+
+                        $keptIds[] = $placement->id;
+                    }
                 }
             }
+
+            CurriculumCourse::query()
+                ->where('curriculum_id', $curriculum->id)
+                ->whereNotIn('id', $keptIds)
+                ->delete();
         }
     }
 }

@@ -23,6 +23,7 @@ class CurriculumCourseFactory extends Factory
             'curriculum_id' => Curriculum::factory(),
             'course_id' => Course::factory(),
             'recommended_semester' => fake()->numberBetween(1, 8),
+            'slot' => 1,
             'course_category' => 'mandatory',
             'notes' => null,
         ];

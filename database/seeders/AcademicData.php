@@ -5,6 +5,22 @@ namespace Database\Seeders;
 class AcademicData
 {
     /**
+     * Determine whether a curriculum entry represents a slot rather than a real course.
+     */
+    public static function isPlaceholderCourse(string $name): bool
+    {
+        if (preg_match('/\b(leap|minor|sertifikasi|elective|elektif|pilihan|konsentrasi)\b/i', $name)) {
+            return true;
+        }
+
+        if (preg_match('/^(mk|mku|mata kuliah|paket pilihan)\b/i', $name)) {
+            return true;
+        }
+
+        return str_contains(mb_strtolower($name), 'leadership enhancement');
+    }
+
+    /**
      * @return array<int, array{code: string, name: string}>
      */
     public static function faculties(): array
@@ -800,7 +816,7 @@ class AcademicData
                 7 => [
                     ['name' => 'Metodologi Penelitian', 'category' => 'mandatory'],
                     ['name' => 'Manajemen Proyek TI', 'category' => 'mandatory'],
-                    ['name' => 'MK Konsentrasi', 'category' => 'elective'],
+                    ['name' => 'MK Konsentrasi', 'category' => 'elective', 'slots' => 3],
                     ['name' => 'Network Defense', 'category' => 'mandatory'],
                 ],
                 8 => [
@@ -857,13 +873,13 @@ class AcademicData
                     ['name' => 'Metodologi Penelitian', 'category' => 'mandatory'],
                     ['name' => 'Manajemen Proyek TI', 'category' => 'mandatory'],
                     ['name' => 'Network Defense', 'category' => 'mandatory'],
-                    ['name' => 'MK Konsentrasi', 'category' => 'elective'],
+                    ['name' => 'MK Konsentrasi', 'category' => 'elective', 'slots' => 3],
                 ],
                 7 => [
                     ['name' => 'Kerja Praktek', 'category' => 'mandatory'],
                     ['name' => 'LEAP Professional Development', 'category' => 'elective'],
                     ['name' => 'LEAP Industrial Experience', 'category' => 'elective'],
-                    ['name' => 'MKU Pilihan / MK Lintas Prodi', 'category' => 'elective'],
+                    ['name' => 'MKU Pilihan / MK Lintas Prodi', 'category' => 'elective', 'slots' => 2],
                 ],
                 8 => [
                     ['name' => 'Tugas Akhir', 'category' => 'mandatory'],
@@ -919,13 +935,13 @@ class AcademicData
                     ['name' => 'Metodologi Penelitian', 'category' => 'mandatory'],
                     ['name' => 'Manajemen Proyek TI', 'category' => 'mandatory'],
                     ['name' => 'Network Defense', 'category' => 'mandatory'],
-                    ['name' => 'MK Konsentrasi', 'category' => 'elective'],
+                    ['name' => 'MK Konsentrasi', 'category' => 'elective', 'slots' => 3],
                 ],
                 7 => [
                     ['name' => 'Kerja Praktek', 'category' => 'mandatory'],
                     ['name' => 'LEAP Industrial Experience', 'category' => 'elective'],
                     ['name' => 'LEAP Professional Development', 'category' => 'elective'],
-                    ['name' => 'Mata Kuliah Pilihan', 'category' => 'elective'],
+                    ['name' => 'Mata Kuliah Pilihan', 'category' => 'elective', 'slots' => 2],
                 ],
                 8 => [
                     ['name' => 'Tugas Akhir', 'category' => 'mandatory'],
@@ -1048,7 +1064,7 @@ class AcademicData
                 7 => [
                     ['name' => 'Metodologi Penelitian', 'category' => 'mandatory'],
                     ['name' => 'Manajemen Proyek TI', 'category' => 'mandatory'],
-                    ['name' => 'MK Konsentrasi', 'category' => 'elective'],
+                    ['name' => 'MK Konsentrasi', 'category' => 'elective', 'slots' => 3],
                     ['name' => 'Network Defense', 'category' => 'mandatory'],
                 ],
                 8 => [
