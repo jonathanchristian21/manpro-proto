@@ -57,14 +57,6 @@
         <div class="page-shell">
             <div class="study-plan-layout">
                 <div class="plan-main">
-                    <div class="plan-toolbar">
-                        <p class="plan-toolbar__meta" data-plan-state aria-live="polite"></p>
-                        <div class="plan-toolbar__actions">
-                            <x-button type="button" variant="ghost" size="sm" icon="refresh" data-plan-reset>Reset plan</x-button>
-                            <x-button type="button" variant="primary" size="sm" icon="save" data-plan-save>Save plan</x-button>
-                        </div>
-                    </div>
-
                     <div class="plan-table-panel">
                         <div class="plan-table-wrap">
                             <table class="plan-table">
@@ -216,22 +208,21 @@
 
                 </aside>
             </div>
+            <div class="cw-savebar study-plan-savebar">
+                <p class="cw-savebar__status" data-plan-state data-state="saved" aria-live="polite">All changes saved.</p>
+                <div class="cw-savebar__actions">
+                    <x-button type="button" variant="ghost" icon="trash" class="button-danger-text" data-reset-all>Reset all</x-button>
+                    <x-button type="button" variant="ghost" icon="refresh" data-plan-reset>Reset plan</x-button>
+                    <x-button type="button" variant="primary" icon="save" data-plan-save>Save plan</x-button>
+                </div>
+            </div>
         </div>
     </section>
 
-    <div class="plan-dock" data-plan-dock hidden>
-        <p class="plan-dock__text">
-            <span class="plan-dock__dot" aria-hidden="true"></span>
-            <span data-plan-dock-note>Unsaved study plan changes</span>
-        </p>
-        <div class="plan-dock__actions">
-            <x-button type="button" variant="ghost" size="sm" data-plan-dock-reset>Reset</x-button>
-            <x-button type="button" variant="primary" size="sm" icon="save" data-plan-dock-save>Save</x-button>
-        </div>
-    </div>
 @endsection
 
 @push('dialogs')
+    <x-reset-all-dialog />
     <dialog class="app-dialog" id="reset-plan-dialog" aria-labelledby="reset-plan-dialog-title" data-reset-plan-dialog>
         <div class="dialog-panel">
             <div class="dialog-header">

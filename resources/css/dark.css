@@ -194,8 +194,3 @@
 [data-theme='dark'] .course-picker__item:hover {
     background: rgb(255 255 255 / 0.04);
 }
-
-[data-theme='dark'] .plan-dock {
-    background: rgb(26 24 20 / 0.95);
-    box-shadow: 0 2px 8px rgb(0 0 0 / 0.4), 0 18px 48px rgb(0 0 0 / 0.55);
-}

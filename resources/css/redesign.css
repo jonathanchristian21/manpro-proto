@@ -933,7 +933,6 @@
     font-weight: 500;
 }
 
-.plan-toolbar__meta,
 .plan-footer__copy {
     font-family: var(--font-mono);
     font-size: 0.75rem;
@@ -1007,14 +1006,6 @@
     height: 0.5rem;
     border-radius: 2px;
     background: var(--color-line);
-}
-
-.plan-dock {
-    border: 1px solid var(--color-line-strong);
-    border-left: 3px solid var(--color-accent);
-    border-radius: 7px;
-    background: color-mix(in srgb, var(--color-fog) 95%, transparent);
-    box-shadow: var(--shadow-float);
 }
 
 /* 8. Course pathways */
@@ -1194,10 +1185,6 @@
     background: var(--color-surface-raised);
 }
 
-[data-theme='dark'] .plan-dock {
-    background: color-mix(in srgb, var(--color-surface) 95%, transparent);
-}
-
 [data-theme='dark'] .form-control,
 [data-theme='dark'] .form-select {
     background-color: var(--color-surface);
@@ -1238,5 +1225,28 @@
     [data-theme='dark'] .form-select option:checked {
         background-color: var(--color-surface-raised);
         color: var(--color-ink);
+    }
+}
+
+@media (max-width: 48rem), (pointer: coarse) {
+    .button-sm,
+    .button-xs {
+        min-height: 2.75rem;
+    }
+
+    .button-icon,
+    .button-icon.button-sm {
+        width: 2.75rem;
+        height: 2.75rem;
+        min-height: 2.75rem;
+    }
+
+    .filter-button {
+        min-height: 2.75rem;
+        padding-inline: 0.9rem;
+    }
+
+    .site-brand {
+        min-height: 2.75rem;
     }
 }

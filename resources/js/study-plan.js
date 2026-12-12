@@ -1,5 +1,5 @@
 import { icon } from './icons';
-import { animateNumber, prefersReducedMotion } from './motion';
+import { animateNumber, confirmButton, gsap, prefersReducedMotion } from './motion';
 import {
     addCourse,
     initialEntries,
@@ -53,15 +53,10 @@ export function initStudyPlan() {
     const statusBar = document.querySelector('[data-status-bar]');
     const statusCount = document.querySelector('[data-status-count]');
     const priorityCount = document.querySelector('[data-priority-count]');
-    const dock = document.querySelector('[data-plan-dock]');
-    const dockNote = document.querySelector('[data-plan-dock-note]');
-    const dockSave = document.querySelector('[data-plan-dock-save]');
-    const dockReset = document.querySelector('[data-plan-dock-reset]');
 
     let plan = resolvePlan(data);
     let dirty = false;
     let saving = false;
-    let saveFeedbackTimer = null;
 
     const entriesWithCourses = () => plan
         .map((entry) => ({ ...entry, course: courseMap.get(entry.code) }))
@@ -71,13 +66,13 @@ export function initStudyPlan() {
         .map((status) => `<option value="${escapeHtml(status)}" ${status === selected ? 'selected' : ''}>${escapeHtml(status)}</option>`)
         .join('');
 
-    const renderRows = (highlightCode = null) => {
+    const renderRows = () => {
         const entries = entriesWithCourses();
 
         body.innerHTML = entries
             .map(
                 (entry, index) => `
-                    <tr data-plan-row data-code="${escapeHtml(entry.code)}"${entry.code === highlightCode ? ' class="is-new"' : ''}>
+                    <tr data-plan-row data-code="${escapeHtml(entry.code)}">
                         <td class="plan-table__course" data-label="Course">
                             <div class="plan-course-cell">
                                 <span class="plan-course-cell__index" aria-hidden="true">${padNumber(index + 1)}</span>
@@ -108,7 +103,7 @@ export function initStudyPlan() {
         emptyState?.classList.toggle('is-visible', entries.length === 0);
     };
 
-    const renderPicker = (highlightCode = null) => {
+    const renderPicker = () => {
         if (!picker) {
             return;
         }
@@ -119,7 +114,7 @@ export function initStudyPlan() {
             ? available
                 .map(
                     (course) => `
-                        <div class="course-picker__item${course.code === highlightCode ? ' is-new' : ''}" data-picker-item data-code="${escapeHtml(course.code)}">
+                        <div class="course-picker__item" data-picker-item data-code="${escapeHtml(course.code)}">
                             <div class="course-picker__main">
                                 <p class="course-picker__name">${escapeHtml(course.name)}</p>
                                 <p class="course-picker__meta">${escapeHtml(course.focus)}</p>
@@ -187,22 +182,40 @@ export function initStudyPlan() {
 
         if (planState) {
             planState.dataset.state = dirty ? 'dirty' : 'saved';
-            planState.textContent = dirty ? 'Unsaved changes · save to keep them.' : '';
-        }
-
-        if (dock) {
-            dock.hidden = !dirty;
-
-            if (dockNote) {
-                dockNote.textContent = 'Unsaved study plan changes';
-            }
+            planState.textContent = dirty ? 'Unsaved changes' : 'All changes saved.';
         }
     };
 
+    const animateAddedRow = (code) => {
+        if (!code || prefersReducedMotion()) {
+            return;
+        }
+
+        const row = Array.from(body.querySelectorAll('[data-plan-row]'))
+            .find((element) => element.dataset.code === code);
+
+        if (!row) {
+            return;
+        }
+
+        gsap.fromTo(
+            row,
+            { autoAlpha: 0, y: 8 },
+            {
+                autoAlpha: 1,
+                y: 0,
+                duration: 0.34,
+                ease: 'power3.out',
+                clearProps: 'opacity,visibility,transform',
+            },
+        );
+    };
+
     const renderAll = (highlightCode = null) => {
-        renderRows(highlightCode);
-        renderPicker(highlightCode);
+        renderRows();
+        renderPicker();
         updateDerived();
+        animateAddedRow(highlightCode);
     };
 
     body.addEventListener('change', (event) => {
@@ -249,11 +262,22 @@ export function initStudyPlan() {
             });
         };
 
+        if (row.dataset.removing === 'true') {
+            return;
+        }
+
+        row.dataset.removing = 'true';
+
         if (prefersReducedMotion()) {
             finishRemoval();
         } else {
-            row.classList.add('is-removing');
-            window.setTimeout(finishRemoval, 200);
+            gsap.to(row, {
+                autoAlpha: 0,
+                x: 12,
+                duration: 0.2,
+                ease: 'power2.in',
+                onComplete: finishRemoval,
+            });
         }
     });
 
@@ -305,6 +329,11 @@ export function initStudyPlan() {
 
         saving = true;
 
+        if (planState) {
+            planState.dataset.state = 'saving';
+            planState.textContent = 'Saving…';
+        }
+
         if (saveButton) {
             saveButton.disabled = true;
         }
@@ -315,11 +344,7 @@ export function initStudyPlan() {
             dirty = false;
             updateDerived();
 
-            if (saveButton) {
-                saveButton.classList.add('is-confirmed');
-                window.clearTimeout(saveFeedbackTimer);
-                saveFeedbackTimer = window.setTimeout(() => saveButton.classList.remove('is-confirmed'), 720);
-            }
+            confirmButton(saveButton);
 
             toast({
                 title: 'Study plan saved',
@@ -327,6 +352,8 @@ export function initStudyPlan() {
                 tone: 'default',
             });
         } catch (error) {
+            updateDerived();
+
             toast({
                 title: 'Could not save the plan',
                 message: error.message,
@@ -342,8 +369,6 @@ export function initStudyPlan() {
     };
 
     saveButton?.addEventListener('click', persistPlan);
-    dockSave?.addEventListener('click', persistPlan);
-    dockReset?.addEventListener('click', () => resetButton?.click());
 
     printButton?.addEventListener('click', () => window.print());
 
