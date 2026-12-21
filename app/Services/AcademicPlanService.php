@@ -37,7 +37,6 @@ class AcademicPlanService
         }
 
         $completedIds = $this->curriculum->completedCourseIds($profile);
-        $currentSemester = max(1, (int) $profile->current_semester);
         $targetSemester = $this->targetSemester($profile);
         $remaining = $assignments
             ->whereNotIn('course_id', $completedIds)
@@ -52,7 +51,7 @@ class AcademicPlanService
             ->implode(' '));
         $surveySupport = config('pathway.survey_course_support')[$profile->studyProgram?->code] ?? [];
 
-        $semesterTier = fn (int $semester): int => $semester < $currentSemester
+        $semesterTier = fn (int $semester): int => $semester < $targetSemester
             ? 0
             : ($semester === $targetSemester ? 1 : 2);
 
@@ -60,7 +59,6 @@ class AcademicPlanService
             ->map(fn (CurriculumCourse $assignment): array => $this->recommendation(
                 $assignment,
                 $targetSemester,
-                $currentSemester,
                 $programTokens,
                 $historyTokens,
                 $curriculum,
@@ -404,7 +402,6 @@ class AcademicPlanService
     private function recommendation(
         CurriculumCourse $assignment,
         int $targetSemester,
-        int $currentSemester,
         array $programTokens,
         array $historyTokens,
         ?Curriculum $curriculum,
@@ -423,10 +420,10 @@ class AcademicPlanService
         $score += min(6, $surveyCount * 2);
         $score = min(98, $score);
 
-        $isBacklog = $assignment->recommended_semester < $currentSemester;
+        $isOverdue = $assignment->recommended_semester < $targetSemester;
 
         $priority = match (true) {
-            $isBacklog || $assignment->course_category === 'mandatory' => 'High',
+            $isOverdue || $assignment->course_category === 'mandatory' => 'High',
             $score >= 85 => 'High',
             $score >= 70 => 'Medium',
             default => 'Low',

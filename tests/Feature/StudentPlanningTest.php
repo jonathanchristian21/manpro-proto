@@ -392,6 +392,53 @@ class StudentPlanningTest extends TestCase
             ->assertSeeInOrder([$semesterOne->name, $semesterTwo->name, $semesterThree->name]);
     }
 
+    public function test_recommendations_order_semesters_before_target_ahead_of_target_semester(): void
+    {
+        [, $curriculum, $completedCourse] = $this->academicContext();
+        $profile = app(StudentProfileService::class)->current();
+        $profile->update(['current_semester' => 1, 'target_semester' => 4]);
+        $profile->courses()->create([
+            'course_id' => $completedCourse->id,
+            'semester_taken' => 1,
+            'grade' => 'A',
+        ]);
+        $profile->load('courses.course');
+
+        $addCourse = function (int $semester, string $code, string $name, string $category = 'mandatory') use ($curriculum): Course {
+            $course = Course::factory()->create(['code' => $code, 'name' => $name]);
+            CurriculumCourse::factory()->create([
+                'curriculum_id' => $curriculum->id,
+                'course_id' => $course->id,
+                'recommended_semester' => $semester,
+                'course_category' => $category,
+            ]);
+
+            return $course;
+        };
+
+        $semesterTwo = $addCourse(2, 'BIS210', 'Data Structures', 'elective');
+        $semesterThree = $addCourse(3, 'BIS310', 'Enterprise Architecture', 'elective');
+        $semesterFour = $addCourse(4, 'BIS410', 'Information Systems Strategy');
+        $semesterFive = $addCourse(5, 'BIS510', 'Digital Transformation');
+
+        $recommendations = app(AcademicPlanService::class)->recommendations($profile);
+
+        $this->assertSame(
+            [$semesterTwo->code, $semesterThree->code, $semesterFour->code, $semesterFive->code],
+            array_column($recommendations, 'code'),
+        );
+        $this->assertSame(['High', 'High'], array_column(array_slice($recommendations, 0, 2), 'priority'));
+
+        $this->get(route('recommendations'))
+            ->assertOk()
+            ->assertSeeInOrder([
+                $semesterTwo->name,
+                $semesterThree->name,
+                $semesterFour->name,
+                $semesterFive->name,
+            ]);
+    }
+
     public function test_survey_support_only_changes_ranking_within_the_students_curriculum(): void
     {
         [$program, $curriculum, $course] = $this->academicContext();
