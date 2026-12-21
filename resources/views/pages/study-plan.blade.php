@@ -146,7 +146,7 @@
                         </div>
                         <div class="workload-bar" aria-hidden="true" data-status-bar></div>
                         <div class="plan-side__meter-meta">
-                            <span>Planned · Priority · Backup</span>
+                            <span>Priority · Planned · Backup</span>
                         </div>
                     </div>
 

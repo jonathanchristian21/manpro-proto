@@ -31,6 +31,7 @@ export function initStudyPlan() {
 
     const recommendations = data.recommendations ?? [];
     const statuses = data.studyPlan?.statuses ?? ['Planned', 'Priority', 'Backup'];
+    const statusMixOrder = ['Priority', 'Planned', 'Backup'];
     const planRoute = data.routes?.studyPlanUpdate ?? '/study-plan';
     let startingPlan = initialEntries(data.initialPlan);
     const resetDialog = document.querySelector('[data-reset-plan-dialog]');
@@ -154,7 +155,7 @@ export function initStudyPlan() {
         });
 
         if (statusBar) {
-            const segments = statuses
+            const segments = statusMixOrder
                 .filter((status) => (priorityCounts[status] ?? 0) > 0)
                 .map((status) => {
                     const count = priorityCounts[status];
