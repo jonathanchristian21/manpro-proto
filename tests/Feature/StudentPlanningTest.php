@@ -172,6 +172,57 @@ class StudentPlanningTest extends TestCase
         $this->assertSame('Customer Analytics', $electiveNode['name']);
     }
 
+    public function test_profile_can_record_placeholder_elective_slots_without_replacing_them(): void
+    {
+        [$program, $curriculum] = $this->academicContext();
+        $placeholder = Course::factory()->create([
+            'code' => 'MK-KONSENTRASI',
+            'name' => 'MK Konsentrasi',
+            'is_placeholder' => true,
+        ]);
+        $slots = collect([1, 2])->map(fn (int $slot): CurriculumCourse => CurriculumCourse::factory()->elective()->create([
+            'curriculum_id' => $curriculum->id,
+            'course_id' => $placeholder->id,
+            'recommended_semester' => 7,
+            'slot' => $slot,
+        ]));
+
+        $this->putJson(route('profile.update'), [
+            'study_program_id' => $program->id,
+            'target_semester' => 7,
+            'completed_courses' => $slots->map(fn (CurriculumCourse $slot): array => [
+                'course_id' => $placeholder->id,
+                'curriculum_course_id' => $slot->id,
+                'semester' => 7,
+                'grade' => 'A',
+            ])->all(),
+            'elective_selections' => [],
+        ])->assertOk()->assertJson(['message' => 'Profile saved.']);
+
+        $profile = app(StudentProfileService::class)->current();
+
+        $this->assertCount(2, $profile->courses);
+        $this->assertEqualsCanonicalizing(
+            $slots->pluck('id')->all(),
+            $profile->courses->pluck('curriculum_course_id')->all(),
+        );
+        $this->assertTrue($profile->electiveSelections->isEmpty());
+
+        $curriculumResponse = $this->getJson(route('profile.curriculum', ['study_program' => $program->id]))
+            ->assertOk()
+            ->assertJsonPath('curriculum.counts.selected_electives', 0)
+            ->assertJsonPath('curriculum.counts.completed', 2);
+        $nodes = collect($curriculumResponse->json('curriculum.nodes'))->keyBy('id');
+
+        foreach ($slots as $slot) {
+            $node = $nodes->get($slot->id);
+
+            $this->assertTrue($node['completed']);
+            $this->assertFalse($node['has_selection']);
+            $this->assertSame('MK Konsentrasi '.$slot->slot, $node['name']);
+        }
+    }
+
     public function test_target_semester_is_the_highlighted_curriculum_semester(): void
     {
         [$program] = $this->academicContext();

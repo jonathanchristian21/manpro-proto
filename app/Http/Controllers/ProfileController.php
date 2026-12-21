@@ -47,8 +47,23 @@ class ProfileController extends Controller
             : null;
         $curriculumId = $program?->activeCurriculum?->id;
 
-        $courses = collect($validated['completed_courses'] ?? [])
-            ->unique('course_id')
+        $completedInput = collect($validated['completed_courses'] ?? []);
+        $placeholderCourseIds = $completedInput->isEmpty()
+            ? []
+            : Course::query()
+                ->whereIn('id', $completedInput->pluck('course_id')->unique()->all())
+                ->where('is_placeholder', true)
+                ->pluck('id')
+                ->map(fn ($id): int => (int) $id)
+                ->all();
+        $courses = $completedInput
+            ->unique(function (array $course) use ($placeholderCourseIds): string {
+                if (in_array((int) $course['course_id'], $placeholderCourseIds, true)) {
+                    return 'placeholder:'.$course['course_id'].':'.($course['curriculum_course_id'] ?? '');
+                }
+
+                return 'course:'.$course['course_id'];
+            })
             ->values();
         $selections = collect($validated['elective_selections'] ?? [])
             ->unique('curriculum_course_id')

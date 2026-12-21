@@ -164,7 +164,7 @@
                 <div class="cw-board__legend">
                     <span><span class="cw-dot cw-dot--done"></span> Recorded</span>
                     <span><span class="cw-dot cw-dot--empty"></span> Not yet</span>
-                    <span><x-icon name="swap" :size="14" /> Replace an elective</span>
+                    <span><x-icon name="swap" :size="14" /> Optionally replace an elective</span>
                 </div>
 
                 <div class="cw-semesters" data-curriculum-board>
@@ -220,8 +220,8 @@
                                                 type="button"
                                                 class="cw-course__swap"
                                                 data-swap-elective
-                                                aria-label="Replace elective slot {{ $node['name'] }}"
-                                                title="Replace elective slot"
+                                                aria-label="Choose or replace elective slot {{ $node['name'] }}"
+                                                title="Choose or replace elective slot"
                                             >
                                                 <x-icon name="swap" :size="14" />
                                             </button>
@@ -349,7 +349,7 @@
                         <li>
                             <span>03</span>
                             <div>
-                                <h3>Replace elective slots</h3>
+                                <h3>Optionally replace elective slots</h3>
                             </div>
                         </li>
                     </ol>
@@ -375,7 +375,7 @@
             <header class="cw-dialog__head">
                 <div>
                     <p class="cw-eyebrow">Elective replacement</p>
-                    <h2 id="elective-dialog-title" data-elective-title>Choose a course</h2>
+                    <h2 id="elective-dialog-title" data-elective-title>Choose a replacement course</h2>
                     <p data-elective-subtitle></p>
                 </div>
                 <button type="button" class="cw-icon-button" data-dialog-close aria-label="Close elective search">
@@ -400,7 +400,7 @@
             </div>
 
             <footer class="cw-dialog__foot">
-                <button type="button" class="cw-text-button" data-elective-clear hidden>Use the placeholder slot</button>
+                <button type="button" class="cw-text-button" data-elective-clear hidden>Keep placeholder name</button>
                 <x-button type="button" variant="ghost" data-dialog-close>Cancel</x-button>
             </footer>
         </div>

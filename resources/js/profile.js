@@ -116,6 +116,16 @@ export function initProfile() {
 
     const selectionFor = (node) => state.selections.get(String(node.id));
 
+    const placeholderDisplayName = (node) => {
+        const baseName = node.placeholder_name ?? node.name;
+
+        return node.is_elective && Number(node.slot_count) > 1
+            ? `${baseName} ${node.slot}`
+            : baseName;
+    };
+
+    const displayNameFor = (node) => selectionFor(node)?.name ?? placeholderDisplayName(node);
+
     const activeSelectionEntries = () => {
         const ids = activeNodeIds();
 
@@ -174,16 +184,29 @@ export function initProfile() {
 
     const courseRecord = (courseId) => state.courses.find((course) => Number(course.course_id) === Number(courseId));
 
-    const addCourseRecord = ({ course_id, code, name, semester, grade, curriculum_course_id = null }) => {
+    const addCourseRecord = ({ course_id, code, name, semester, grade, curriculum_course_id = null, is_placeholder = false }) => {
         const slotId = curriculum_course_id !== null ? Number(curriculum_course_id) : null;
 
-        state.selections.forEach((selection, key) => {
-            if (Number(selection.course_id) === Number(course_id) && Number(key) !== slotId) {
-                state.selections.delete(key);
+        if (!is_placeholder) {
+            state.selections.forEach((selection, key) => {
+                if (Number(selection.course_id) === Number(course_id) && Number(key) !== slotId) {
+                    state.selections.delete(key);
+                }
+            });
+        }
+
+        state.courses = state.courses.filter((course) => {
+            const sameSlot = slotId !== null
+                && course.curriculum_course_id !== null
+                && Number(course.curriculum_course_id) === slotId;
+
+            if (sameSlot) {
+                return false;
             }
+
+            return is_placeholder || Number(course.course_id) !== Number(course_id);
         });
 
-        state.courses = state.courses.filter((course) => Number(course.course_id) !== Number(course_id));
         state.courses.push({
             course_id: Number(course_id),
             curriculum_course_id: slotId,
@@ -200,12 +223,6 @@ export function initProfile() {
 
     const addFromNode = (node) => {
         const selection = selectionFor(node);
-
-        if (node.is_elective && !selection) {
-            openElectiveDialog(node);
-            return;
-        }
-
         const linked = state.courses.find(
             (course) => course.curriculum_course_id !== null && Number(course.curriculum_course_id) === Number(node.id),
         );
@@ -213,10 +230,11 @@ export function initProfile() {
         addCourseRecord({
             course_id: selection?.course_id ?? node.placeholder_course_id ?? node.course_id,
             code: selection?.code ?? node.placeholder_code ?? node.code,
-            name: selection?.name ?? node.placeholder_name ?? node.name,
+            name: selection?.name ?? placeholderDisplayName(node),
             semester: node.semester,
             grade: linked?.grade ?? defaultGrade(node.semester),
             curriculum_course_id: node.id,
+            is_placeholder: !selection && node.is_elective,
         });
         markDirty();
         renderAll();
@@ -287,7 +305,7 @@ export function initProfile() {
     const renderNode = (node) => {
         const record = recordForNode(node);
         const selection = selectionFor(node);
-        const name = selection?.name ?? node.name;
+        const name = displayNameFor(node);
         const slotLabel = node.is_elective
             ? `Elective${Number(node.slot_count) > 1 ? ` ${node.slot} of ${node.slot_count}` : ''}`
             : '';
@@ -303,7 +321,7 @@ export function initProfile() {
                     </span>
                 </button>
                 ${node.is_elective ? `
-                    <button type="button" class="cw-course__swap" data-swap-elective aria-label="Replace elective slot ${escapeHtml(name)}" title="Replace elective slot">
+                    <button type="button" class="cw-course__swap" data-swap-elective aria-label="Choose or replace elective slot ${escapeHtml(name)}" title="Choose or replace elective slot">
                         ${icon('swap', 14)}
                     </button>
                 ` : ''}
@@ -508,10 +526,13 @@ export function initProfile() {
         }
 
         state.activeNodeId = String(node.id);
-        dialogTitle.textContent = selectionFor(node) ? `Replace ${node.name}` : `Choose a course for ${node.name}`;
-        dialogSubtitle.textContent = `Semester ${node.semester}`;
+        const selected = selectionFor(node);
+        dialogTitle.textContent = selected
+            ? `Replace ${selected.name}`
+            : `Choose a replacement for ${placeholderDisplayName(node)}`;
+        dialogSubtitle.textContent = `Semester ${node.semester} · Optional`;
         if (dialogClear) {
-            dialogClear.hidden = !selectionFor(node);
+            dialogClear.hidden = !selected;
         }
         dialogSearch.value = '';
         renderElectiveResults(node, '');
@@ -595,10 +616,23 @@ export function initProfile() {
             return;
         }
 
-        state.selections.delete(String(node.id));
-        state.courses = state.courses.filter(
-            (entry) => entry.curriculum_course_id === null || Number(entry.curriculum_course_id) !== Number(node.id),
+        const linked = state.courses.find(
+            (entry) => entry.curriculum_course_id !== null && Number(entry.curriculum_course_id) === Number(node.id),
         );
+        state.selections.delete(String(node.id));
+
+        if (linked) {
+            addCourseRecord({
+                course_id: node.placeholder_course_id ?? node.course_id,
+                code: node.placeholder_code ?? node.code,
+                name: placeholderDisplayName(node),
+                semester: linked.semester,
+                grade: linked.grade,
+                curriculum_course_id: node.id,
+                is_placeholder: true,
+            });
+        }
+
         markDirty();
         closeDialog(dialog);
         renderAll();

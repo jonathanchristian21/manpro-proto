@@ -171,15 +171,35 @@ class AcademicPlanService
             ])
             ->all();
 
+        $assignments = $this->assignments($profile);
+        $assignmentsBySlot = $assignments->keyBy('id');
+        $slotCounts = $assignments
+            ->groupBy(fn (CurriculumCourse $assignment): string => $assignment->recommended_semester.'-'.$assignment->course_id)
+            ->map->count();
         $completedCourses = $profile->courses
-            ->map(fn ($course): array => [
-                'course_id' => $course->course_id,
-                'curriculum_course_id' => $course->curriculum_course_id,
-                'code' => $course->course->code,
-                'name' => $course->course->name,
-                'semester' => $course->semester_taken,
-                'grade' => $course->grade,
-            ])
+            ->map(function ($course) use ($assignmentsBySlot, $slotCounts): array {
+                $name = $course->course->name;
+                $assignment = $assignmentsBySlot->get($course->curriculum_course_id);
+                $slotCount = $assignment instanceof CurriculumCourse
+                    ? $slotCounts->get($assignment->recommended_semester.'-'.$assignment->course_id, 1)
+                    : 1;
+
+                if ($assignment instanceof CurriculumCourse
+                    && $assignment->course_category === 'elective'
+                    && $course->course->is_placeholder
+                    && $slotCount > 1) {
+                    $name .= ' '.$assignment->slot;
+                }
+
+                return [
+                    'course_id' => $course->course_id,
+                    'curriculum_course_id' => $course->curriculum_course_id,
+                    'code' => $course->course->code,
+                    'name' => $name,
+                    'semester' => $course->semester_taken,
+                    'grade' => $course->grade,
+                ];
+            })
             ->sortBy([['semester', 'asc'], ['name', 'asc']])
             ->values()
             ->all();
