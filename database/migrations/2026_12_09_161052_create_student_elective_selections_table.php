@@ -15,7 +15,10 @@ return new class extends Migration
             $table->foreignId('course_id')->constrained();
             $table->timestamps();
 
-            $table->unique(['student_profile_id', 'curriculum_course_id']);
+            $table->unique(
+                ['student_profile_id', 'curriculum_course_id'],
+                'student_elective_selections_profile_slot_unique',
+            );
         });
     }
 
