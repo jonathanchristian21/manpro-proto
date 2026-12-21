@@ -78,7 +78,7 @@
                                                     <span class="plan-course-cell__index" aria-hidden="true">{{ str_pad($loop->iteration, 2, '0', STR_PAD_LEFT) }}</span>
                                                     <div>
                                                         <span class="plan-course-cell__name">{{ $course['name'] }}</span>
-                                                        <span class="plan-course-cell__focus">{{ $course['focus'] }}</span>
+                                                        <span class="plan-course-cell__focus">{{ $course['category_label'] }}</span>
                                                     </div>
                                                 </div>
                                             </td>

@@ -76,7 +76,7 @@ export function initStudyPlan() {
                                 <span class="plan-course-cell__index" aria-hidden="true">${padNumber(index + 1)}</span>
                                 <div>
                                     <span class="plan-course-cell__name">${escapeHtml(entry.course.name)}</span>
-                                    <span class="plan-course-cell__focus">${escapeHtml(entry.course.focus)}</span>
+                                    <span class="plan-course-cell__focus">${escapeHtml(entry.course.category_label)}</span>
                                 </div>
                             </div>
                         </td>
