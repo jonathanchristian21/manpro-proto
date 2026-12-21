@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
+use App\Data\StudentProfile;
 use App\Models\Curriculum;
 use App\Models\CurriculumCourse;
-use App\Models\StudentProfile;
 use App\Models\StudyProgram;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;

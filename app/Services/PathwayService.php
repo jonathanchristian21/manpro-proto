@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
+use App\Data\StudentCourseRecord;
+use App\Data\StudentElectiveSelection;
+use App\Data\StudentProfile;
 use App\Models\CurriculumCourse;
-use App\Models\StudentCourse;
-use App\Models\StudentElectiveSelection;
-use App\Models\StudentProfile;
 use App\Models\StudyProgram;
 
 class PathwayService
@@ -27,8 +27,6 @@ class PathwayService
         if (! $program || $assignments->isEmpty()) {
             return $this->empty($program);
         }
-
-        $profile->loadMissing(['courses', 'electiveSelections.course']);
 
         $completedBySlot = $profile->courses
             ->whereNotNull('curriculum_course_id')
@@ -83,7 +81,7 @@ class PathwayService
         CurriculumCourse $assignment,
         mixed $displayCourse,
         ?StudentElectiveSelection $selection,
-        ?StudentCourse $completed,
+        ?StudentCourseRecord $completed,
         int $slotCount,
     ): array {
         $isElective = $assignment->course_category === 'elective';

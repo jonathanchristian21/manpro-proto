@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\StudentProfile;
+use App\Data\StudentProfile;
 use App\Services\AcademicPlanService;
 use App\Services\PathwayService;
 use App\Services\StudentProfileService;

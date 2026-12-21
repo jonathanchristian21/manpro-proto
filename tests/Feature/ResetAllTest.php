@@ -33,28 +33,32 @@ class ResetAllTest extends TestCase
             'course_id' => $course->id,
         ]);
 
-        $profile = app(StudentProfileService::class)->current();
-        $profile->update([
+        $profiles = app(StudentProfileService::class);
+        $profiles->updateProfile([
             'name' => 'Ayu Pratama',
             'study_program_id' => $program->id,
             'current_semester' => 4,
             'target_semester' => 5,
             'cohort_year' => 2024,
             'gpa' => 3.62,
+        ], [
+            [
+                'curriculum_course_id' => $placement->id,
+                'course_id' => $course->id,
+                'semester' => 4,
+                'grade' => 'A',
+            ],
+        ], [
+            [
+                'curriculum_course_id' => $placement->id,
+                'course_id' => $course->id,
+            ],
         ]);
-        $profile->courses()->create([
-            'curriculum_course_id' => $placement->id,
-            'course_id' => $course->id,
-            'semester_taken' => 4,
-            'grade' => 'A',
-        ]);
-        $profile->electiveSelections()->create([
-            'curriculum_course_id' => $placement->id,
-            'course_id' => $course->id,
-        ]);
-        $profile->planItems()->create([
-            'course_id' => $course->id,
-            'status' => 'Priority',
+        $profiles->updatePlan([
+            [
+                'course_id' => $course->id,
+                'status' => 'Priority',
+            ],
         ]);
 
         $this->deleteJson(route('reset.all'))
@@ -62,7 +66,7 @@ class ResetAllTest extends TestCase
             ->assertJsonPath('message', 'All profile, curriculum, and study plan data has been reset.')
             ->assertJsonPath('redirect', route('profile'));
 
-        $profile->refresh();
+        $profile = app(StudentProfileService::class)->current();
 
         $this->assertNull($profile->name);
         $this->assertNull($profile->study_program_id);
@@ -70,9 +74,9 @@ class ResetAllTest extends TestCase
         $this->assertNull($profile->gpa);
         $this->assertSame(1, $profile->current_semester);
         $this->assertSame(2, $profile->target_semester);
-        $this->assertDatabaseCount('student_courses', 0);
-        $this->assertDatabaseCount('student_elective_selections', 0);
-        $this->assertDatabaseCount('study_plan_items', 0);
+        $this->assertTrue($profile->courses->isEmpty());
+        $this->assertTrue($profile->electiveSelections->isEmpty());
+        $this->assertTrue($profile->planItems->isEmpty());
 
         $this->get('/profile')->assertOk()->assertSee('data-reset-all', false);
         $this->get('/study-plan')->assertOk()->assertSee('data-reset-all', false);

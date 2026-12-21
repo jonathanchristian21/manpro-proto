@@ -11,7 +11,6 @@ use App\Services\StudentProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -43,7 +42,6 @@ class ProfileController extends Controller
             'elective_selections.*.course_id' => ['required', 'integer', 'distinct', 'exists:courses,id'],
         ]);
 
-        $profile = $this->profiles->current();
         $program = filled($validated['study_program_id'] ?? null)
             ? StudyProgram::query()->with('activeCurriculum')->find($validated['study_program_id'])
             : null;
@@ -88,35 +86,17 @@ class ProfileController extends Controller
             );
         }
 
-        DB::transaction(function () use ($profile, $validated, $courses, $selections): void {
-            $profile->update([
-                'name' => filled($validated['name'] ?? null) ? trim($validated['name']) : null,
+        $this->profiles->updateProfile(
+            [
+                'name' => $validated['name'] ?? null,
                 'study_program_id' => $validated['study_program_id'] ?? null,
                 'target_semester' => $validated['target_semester'],
                 'cohort_year' => $validated['cohort_year'] ?? null,
                 'gpa' => $validated['gpa'] ?? null,
-            ]);
-
-            $profile->courses()->delete();
-
-            foreach ($courses as $course) {
-                $profile->courses()->create([
-                    'curriculum_course_id' => $course['curriculum_course_id'] ?? null,
-                    'course_id' => $course['course_id'],
-                    'semester_taken' => $course['semester'],
-                    'grade' => $course['grade'],
-                ]);
-            }
-
-            $profile->electiveSelections()->delete();
-
-            foreach ($selections as $selection) {
-                $profile->electiveSelections()->create([
-                    'curriculum_course_id' => $selection['curriculum_course_id'],
-                    'course_id' => $selection['course_id'],
-                ]);
-            }
-        });
+            ],
+            $courses->all(),
+            $selections->all(),
+        );
 
         return response()->json([
             'message' => 'Profile saved.',
@@ -163,26 +143,23 @@ class ProfileController extends Controller
 
         abort_if($assignment === null, 404);
 
-        $entry = $profile->courses()->firstOrCreate(
-            ['course_id' => $course->id],
-            [
-                'curriculum_course_id' => $assignment->id,
-                'semester_taken' => $profile->current_semester,
-                'grade' => 'N/G',
-            ],
+        $created = $this->profiles->addCompletedCourse(
+            $course->id,
+            $assignment->id,
+            $profile->current_semester,
+            'N/G',
         );
 
         return redirect()->to(route('recommendations').'#recommendation-list-title')
             ->with('completed_course', [
                 'name' => $course->name,
-                'undo_id' => $entry->wasRecentlyCreated ? $entry->id : null,
+                'undo_id' => $created ? $course->id : null,
             ]);
     }
 
     public function undoCompletedCourse(int $entry): RedirectResponse
     {
-        $profile = $this->profiles->current();
-        $removed = $profile->courses()->whereKey($entry)->where('grade', 'N/G')->delete();
+        $removed = $this->profiles->undoCompletedCourse($entry);
 
         return redirect()->to(route('recommendations').'#recommendation-list-title')
             ->with('recommendation_status', $removed ? 'Course marking undone.' : 'The course record has already changed.');

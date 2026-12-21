@@ -10,6 +10,7 @@ use App\Models\StudyProgram;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -27,6 +28,33 @@ class AcademicDatabaseTest extends TestCase
         $this->seed();
 
         $this->assertSame($counts, $this->academicRecordCounts());
+    }
+
+    public function test_only_academic_master_tables_are_persisted(): void
+    {
+        foreach ([
+            'users',
+            'password_reset_tokens',
+            'sessions',
+            'cache',
+            'cache_locks',
+            'jobs',
+            'job_batches',
+            'failed_jobs',
+            'student_profiles',
+            'student_courses',
+            'student_elective_selections',
+            'study_plan_items',
+            'student_experiences',
+        ] as $table) {
+            $this->assertFalse(Schema::hasTable($table), "Table [{$table}] should not exist.");
+        }
+
+        $this->assertTrue(Schema::hasTable('faculties'));
+        $this->assertTrue(Schema::hasTable('study_programs'));
+        $this->assertTrue(Schema::hasTable('courses'));
+        $this->assertTrue(Schema::hasTable('curricula'));
+        $this->assertTrue(Schema::hasTable('curriculum_courses'));
     }
 
     public function test_seeders_keep_one_active_curriculum_per_program(): void

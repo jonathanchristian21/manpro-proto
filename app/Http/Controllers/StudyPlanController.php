@@ -7,7 +7,6 @@ use App\Models\CurriculumCourse;
 use App\Services\StudentProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -48,16 +47,12 @@ class StudyPlanController extends Controller
             ]);
         }
 
-        DB::transaction(function () use ($profile, $items, $courseIds): void {
-            $profile->planItems()->delete();
-
-            foreach ($items as $item) {
-                $profile->planItems()->create([
-                    'course_id' => $courseIds[$item['code']],
-                    'status' => $item['status'],
-                ]);
-            }
-        });
+        $this->profiles->updatePlan(
+            $items->map(fn (array $item): array => [
+                'course_id' => $courseIds[$item['code']],
+                'status' => $item['status'],
+            ])->all(),
+        );
 
         return response()->json([
             'message' => 'Study plan saved.',

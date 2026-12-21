@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Models\Course;
 use App\Models\Curriculum;
 use App\Models\CurriculumCourse;
-use App\Models\StudentProfile;
 use App\Models\StudyProgram;
+use App\Services\StudentProfileService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -59,7 +59,7 @@ class PageRoutesTest extends TestCase
             'slot' => 1,
         ]);
 
-        StudentProfile::query()->create([
+        app(StudentProfileService::class)->updateProfile([
             'name' => 'Ayu Pratama',
             'study_program_id' => $this->program->id,
             'current_semester' => 4,
@@ -67,7 +67,7 @@ class PageRoutesTest extends TestCase
             'cohort_year' => 2024,
             'academic_year' => '2026/2027 Odd',
             'gpa' => 3.9,
-        ]);
+        ], [], []);
     }
 
     public function test_root_redirects_to_the_overview_page(): void

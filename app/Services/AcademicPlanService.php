@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
+use App\Data\StudentProfile;
 use App\Models\Course;
 use App\Models\Curriculum;
 use App\Models\CurriculumCourse;
-use App\Models\StudentProfile;
 use App\Models\StudyProgram;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;

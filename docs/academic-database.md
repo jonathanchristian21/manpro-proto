@@ -98,9 +98,9 @@ Unique key: `(curriculum_id, course_id, recommended_semester)`, so the same
 course cannot be assigned twice to the same semester of a curriculum. Composite
 index `(curriculum_id, recommended_semester)` supports semester grouping.
 
-`recommended_semester` is validated by `CurriculumCourse` on save because SQLite
-does not support adding a check constraint after table creation. Writers that
-bypass the model (for example a raw `insert`) also bypass this check.
+`recommended_semester` is validated by `CurriculumCourse` on save because the
+schema does not add a database-level check constraint. Writers that bypass the
+model (for example a raw `insert`) also bypass this check.
 
 ## Deletion behavior
 
