@@ -344,7 +344,6 @@ export function initRecommendations() {
 
         const rows = [
             ['Semester', (course) => `Semester ${course.semester}`],
-            ['Priority', (course) => course.priority],
             ['Category', (course) => course.category_label],
             ['Focus', (course) => course.focus],
             ['Signal', (course) => course.signal],
@@ -447,10 +446,6 @@ export function initRecommendations() {
                 <div class="dialog-course-summary">
                     <div class="dialog-course-summary__meta">
                         <span class="tag">${escapeHtml(course.category_label)}</span>
-                        <span class="priority priority-${escapeHtml(course.priority.toLowerCase())}">
-                            <span class="priority__dot" aria-hidden="true"></span>
-                            ${escapeHtml(course.priority)} priority
-                        </span>
                         <span class="tag">Semester ${course.semester}</span>
                     </div>
                     <p class="dialog-course-summary__description">${escapeHtml(course.description)}</p>

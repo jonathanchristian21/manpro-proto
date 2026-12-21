@@ -382,12 +382,11 @@ export function initStudyPlan() {
             return;
         }
 
-        const header = ['Course', 'Semester', 'Status', 'Focus'];
+        const header = ['Course', 'Semester', 'Status'];
         const rows = entries.map((entry) => [
             entry.course.name,
             entry.course.semester ? `Semester ${entry.course.semester}` : '',
             entry.status,
-            entry.course.focus,
         ]);
 
         const csv = `\uFEFF${[header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n')}`;

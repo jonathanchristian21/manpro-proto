@@ -423,7 +423,6 @@ class StudentPlanningTest extends TestCase
             [$semesterOne->code, $semesterTwo->code, $semesterThree->code],
             array_column($recommendations, 'code'),
         );
-        $this->assertSame(['High', 'High', 'High'], array_column($recommendations, 'priority'));
 
         $this->get(route('recommendations'))
             ->assertOk()
@@ -465,7 +464,6 @@ class StudentPlanningTest extends TestCase
             [$semesterTwo->code, $semesterThree->code, $semesterFour->code, $semesterFive->code],
             array_column($recommendations, 'code'),
         );
-        $this->assertSame(['High', 'High'], array_column(array_slice($recommendations, 0, 2), 'priority'));
 
         $this->get(route('recommendations'))
             ->assertOk()

@@ -313,19 +313,6 @@
     color: var(--color-accent-strong);
 }
 
-.priority {
-    font-family: var(--font-mono);
-    font-size: 0.75rem;
-    font-weight: 500;
-    letter-spacing: 0.08em;
-}
-
-.priority__dot {
-    width: 0.42rem;
-    height: 0.42rem;
-    border-radius: 1px;
-}
-
 /* 3. Forms, filter bars, tables, dialogs */
 
 .filter-bar {

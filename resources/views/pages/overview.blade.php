@@ -183,9 +183,6 @@
                     <article class="preview-course">
                         <span class="preview-course__index" aria-hidden="true">0{{ $loop->iteration }}</span>
                         <div>
-                            <div class="preview-course__meta">
-                                <x-priority :priority="$course['priority']" />
-                            </div>
                             <h3 class="preview-course__title">{{ $course['name'] }}</h3>
                         </div>
                         <div class="preview-course__aside">

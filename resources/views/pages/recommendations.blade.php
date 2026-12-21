@@ -69,7 +69,6 @@
                         <div class="recommendation-row__layout">
                             <div>
                                 <div class="recommendation-row__meta">
-                                    <x-priority :priority="$course['priority']" />
                                     <span class="tag">Semester {{ $course['semester'] }}</span>
                                 </div>
                                 <h3 class="recommendation-row__title">{{ $course['name'] }}</h3>

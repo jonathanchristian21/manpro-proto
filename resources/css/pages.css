@@ -276,14 +276,6 @@
         letter-spacing: 0.05em;
     }
 
-    .preview-course__meta {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 0.45rem;
-        margin-bottom: 0.35rem;
-    }
-
     .preview-course__title {
         color: var(--color-ink);
         font-size: 1.0625rem;

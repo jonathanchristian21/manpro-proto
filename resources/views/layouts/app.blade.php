@@ -24,12 +24,10 @@
                 try {
                     stored = localStorage.getItem('pathway.theme');
                 } catch (error) {
-                    // Storage can be blocked; fall back to the system preference below.
+                    // Storage can be blocked; the light theme is the default for first visits.
                 }
 
-                const theme = stored === 'light' || stored === 'dark'
-                    ? stored
-                    : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                const theme = stored === 'light' || stored === 'dark' ? stored : 'light';
 
                 document.documentElement.dataset.theme = theme;
                 document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#12110e' : '#f7f7f4');

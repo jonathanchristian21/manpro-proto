@@ -440,15 +440,6 @@ class AcademicPlanService
         $score += min(6, $surveyCount * 2);
         $score = min(98, $score);
 
-        $isOverdue = $assignment->recommended_semester < $targetSemester;
-
-        $priority = match (true) {
-            $isOverdue || $assignment->course_category === 'mandatory' => 'High',
-            $score >= 85 => 'High',
-            $score >= 70 => 'Medium',
-            default => 'Low',
-        };
-
         $categoryLabel = $assignment->course_category === 'elective' ? 'Elective' : 'Mandatory';
         $programSummary = $programMatches === []
             ? null
@@ -458,7 +449,6 @@ class AcademicPlanService
             'course_id' => $course->id,
             'code' => $course->code,
             'name' => $course->name,
-            'priority' => $priority,
             'match' => $score,
             'categories' => [$assignment->course_category],
             'category' => $assignment->course_category,

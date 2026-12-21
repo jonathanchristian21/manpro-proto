@@ -591,39 +591,6 @@
         letter-spacing: 0.015em;
     }
 
-    .priority {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.38rem;
-        color: var(--color-muted);
-        font-size: 0.75rem;
-        font-weight: 600;
-        letter-spacing: 0.06em;
-        line-height: 1.4;
-        text-transform: uppercase;
-        white-space: nowrap;
-    }
-
-    .priority__dot {
-        width: 0.3rem;
-        height: 0.3rem;
-        flex: 0 0 auto;
-        border-radius: 999px;
-        background: currentColor;
-    }
-
-    .priority-high {
-        color: var(--color-accent);
-    }
-
-    .priority-medium {
-        color: var(--color-muted);
-    }
-
-    .priority-low {
-        color: var(--color-faint);
-    }
-
     .match-value {
         color: var(--color-accent);
         font-size: 0.75rem;

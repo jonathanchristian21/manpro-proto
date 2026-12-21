@@ -6,18 +6,6 @@ const THEME_COLORS = {
 
 const currentTheme = () => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
 
-const storedTheme = () => {
-    try {
-        const theme = window.localStorage.getItem(STORAGE_KEY);
-
-        return theme === 'light' || theme === 'dark' ? theme : null;
-    } catch (error) {
-        return null;
-    }
-};
-
-const systemTheme = () => (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-
 const applyTheme = (theme, persist = false) => {
     const next = theme === 'dark' ? 'dark' : 'light';
     const isDark = next === 'dark';
@@ -59,19 +47,11 @@ export function initTheme() {
         applyTheme(currentTheme() === 'dark' ? 'light' : 'dark', true);
     });
 
-    const media = window.matchMedia('(prefers-color-scheme: dark)');
-
-    media.addEventListener?.('change', (event) => {
-        if (storedTheme() === null) {
-            applyTheme(event.matches ? 'dark' : 'light');
-        }
-    });
-
     window.addEventListener('storage', (event) => {
         if (event.key !== STORAGE_KEY) {
             return;
         }
 
-        applyTheme(event.newValue === 'light' || event.newValue === 'dark' ? event.newValue : systemTheme());
+        applyTheme(event.newValue === 'light' || event.newValue === 'dark' ? event.newValue : 'light');
     });
 }
