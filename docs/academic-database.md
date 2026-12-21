@@ -14,8 +14,8 @@ erDiagram
 ```
 
 `curriculum_courses` is the association between curricula and courses. It keeps
-the recommended semester, the category (mandatory/elective), and optional notes
-on each assignment.
+the recommended semester, slot, the category (mandatory/elective), and optional
+notes on each assignment.
 
 ## Tables
 
@@ -52,14 +52,17 @@ workflow.
 | Column | Type | Constraints |
 | --- | --- | --- |
 | `id` | bigint unsigned | primary key |
-| `code` | varchar(20) | unique, not null |
+| `code` | varchar(100) | unique, not null |
 | `name` | varchar | not null, indexed |
 | `description` | text | nullable |
 | `is_active` | boolean | default `true` |
+| `is_placeholder` | boolean | default `false`, indexed |
 | `created_at`, `updated_at` | timestamp | nullable |
 
 One row per course in the university catalog. The same course is reused by every
-curriculum that recommends it. No credits/SKS and no prerequisites are stored.
+curriculum that recommends it. Placeholder courses represent generic elective
+slots that are not yet concrete courses. No credits/SKS and no prerequisites are
+stored.
 
 ### `curricula`
 
@@ -69,7 +72,7 @@ curriculum that recommends it. No credits/SKS and no prerequisites are stored.
 | `study_program_id` | bigint unsigned | FK to `study_programs`, restrict on delete |
 | `name` | varchar | not null |
 | `version` | varchar(30) | not null |
-| `effective_year` | smallint unsigned | not null |
+| `effective_year` | smallint unsigned | nullable |
 | `description` | text | nullable |
 | `is_active` | boolean | default `true` |
 | `created_at`, `updated_at` | timestamp | nullable |
@@ -90,13 +93,15 @@ curriculum so the invariant is applied.
 | `curriculum_id` | bigint unsigned | FK to `curricula`, cascade on delete |
 | `course_id` | bigint unsigned | FK to `courses`, restrict on delete, indexed |
 | `recommended_semester` | tinyint unsigned | not null, 1–14 enforced by the model |
+| `slot` | tinyint unsigned | default 1 |
 | `course_category` | enum `mandatory`, `elective` | not null |
 | `notes` | text | nullable |
 | `created_at`, `updated_at` | timestamp | nullable |
 
-Unique key: `(curriculum_id, course_id, recommended_semester)`, so the same
-course cannot be assigned twice to the same semester of a curriculum. Composite
-index `(curriculum_id, recommended_semester)` supports semester grouping.
+Unique key: `(curriculum_id, course_id, recommended_semester, slot)`, so the same
+course cannot be assigned twice to the same semester and slot of a curriculum.
+The slot separates multiple placeholder assignments that share one course row.
+Composite index `(curriculum_id, recommended_semester)` supports semester grouping.
 
 `recommended_semester` is validated by `CurriculumCourse` on save because the
 schema does not add a database-level check constraint. Writers that bypass the
@@ -122,12 +127,13 @@ model (for example a raw `insert`) also bypass this check.
 5. `CurriculumCourseSeeder`
 
 All academic seeders use `updateOrCreate` on natural keys, so they can be rerun
-without creating duplicates. Seed data lives in `Database\Seeders\AcademicData`
-and comes from `Data Matkul Manpro.xlsx`:
+without creating duplicates. Seed data is split by entity:
 
-- 5 faculties and 42 study programs.
-- 787 unique courses shared across programs.
-- 41 active `Kurikulum 2024` curricula with 1,765 semester assignments.
+- `FacultySeeder` contains the 5 faculties from Petra's academic website.
+- `StudyProgramSeeder` contains the 42 study programs.
+- `CurriculumSeeder` contains the 41 active `Kurikulum 2024` curricula.
+- `Database\Seeders\AcademicData` contains the workbook-derived catalog:
+  787 unique courses (35 placeholders) and 1,775 semester assignments.
 - `International Teacher Education Program` (`ITEP`) has no curriculum in the
   workbook, so it is seeded without one.
 
@@ -153,6 +159,9 @@ php artisan migrate
 php artisan db:seed
 php artisan test --compact --filter=AcademicDatabaseTest
 ```
+
+In a disposable development database, `php artisan migrate:fresh --seed` rebuilds
+the academic schema and dataset from scratch.
 
 Do not run `migrate:fresh` on a database that contains data you need; it drops all
 tables.

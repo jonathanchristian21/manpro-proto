@@ -16,7 +16,7 @@ return new class extends Migration
             $table->foreignId('study_program_id')->constrained()->restrictOnDelete();
             $table->string('name');
             $table->string('version', 30);
-            $table->unsignedSmallInteger('effective_year');
+            $table->unsignedSmallInteger('effective_year')->nullable();
             $table->text('description')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();

@@ -16,12 +16,13 @@ return new class extends Migration
             $table->foreignId('curriculum_id')->constrained()->cascadeOnDelete();
             $table->foreignId('course_id')->constrained()->restrictOnDelete();
             $table->unsignedTinyInteger('recommended_semester');
+            $table->unsignedTinyInteger('slot')->default(1);
             $table->enum('course_category', ['mandatory', 'elective']);
             $table->text('notes')->nullable();
             $table->timestamps();
 
             $table->unique(
-                ['curriculum_id', 'course_id', 'recommended_semester'],
+                ['curriculum_id', 'course_id', 'recommended_semester', 'slot'],
                 'curriculum_courses_assignment_unique',
             );
             $table->index(['curriculum_id', 'recommended_semester'], 'curriculum_courses_semester_index');
