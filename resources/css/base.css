@@ -16,6 +16,11 @@
         accent-color: var(--color-accent);
     }
 
+    html:has(dialog[open]) {
+        overflow: hidden;
+        scrollbar-gutter: auto;
+    }
+
     ::-webkit-scrollbar {
         width: var(--scrollbar-size);
         height: var(--scrollbar-size);

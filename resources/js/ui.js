@@ -1,13 +1,13 @@
 import { icon } from './icons';
 import { gsap, prefersReducedMotion } from './motion';
 
-const TOAST_EXIT = 0.19;
 const DIALOG_EXIT = 0.19;
-const toastTimers = new WeakMap();
-const toastDurations = new WeakMap();
 const dialogTweens = new WeakMap();
+const toastQueue = [];
 
 let toastRegion;
+let activeToast = null;
+let toastId = 0;
 
 function ensureToastRegion() {
     if (!toastRegion) {
@@ -17,128 +17,110 @@ function ensureToastRegion() {
     return toastRegion;
 }
 
-function clearToastTimer(toast) {
-    const timer = toastTimers.get(toast);
-
-    if (timer) {
-        window.clearTimeout(timer);
-        toastTimers.delete(toast);
-    }
-}
-
-function startToastTimer(toast) {
-    const duration = toastDurations.get(toast) ?? 0;
-
-    clearToastTimer(toast);
-
-    if (duration > 0) {
-        toastTimers.set(toast, window.setTimeout(() => dismissToast(toast), duration));
-    }
-}
-
-function dismissToast(toast) {
-    if (!toast || toast.dataset.dismissing === 'true') {
-        return;
-    }
-
-    toast.dataset.dismissing = 'true';
-    clearToastTimer(toast);
-    toast.classList.remove('is-paused');
-    gsap.killTweensOf(toast);
-
-    const remove = () => {
-        if (toast.isConnected) {
-            toast.remove();
-        }
-    };
-
-    if (prefersReducedMotion()) {
-        remove();
-
-        return;
-    }
-
-    gsap.to(toast, {
-        autoAlpha: 0,
-        x: 6,
-        y: 4,
-        scale: 0.97,
-        duration: TOAST_EXIT,
-        ease: 'power2.in',
-        onComplete: remove,
-    });
-}
-
-export function toast({ title, message = '', tone = 'default', duration = 4800 }) {
+function presentToast(request) {
     const region = ensureToastRegion();
 
     if (!region) {
+        request.resolve();
+
         return;
     }
 
-    const element = document.createElement('div');
+    const { title, message, tone, resolve } = request;
+    const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = document.createElement('dialog');
     const iconName = tone === 'error' ? 'alert-triangle' : tone === 'info' ? 'info' : 'check-circle';
+    const id = ++toastId;
+    const titleId = `toast-title-${id}`;
+    const messageId = `toast-message-${id}`;
 
-    element.className = `toast${tone === 'error' ? ' toast-error' : ''}${duration > 0 ? ' toast--timed' : ''}`;
-    element.setAttribute('role', tone === 'error' ? 'alert' : 'status');
-    element.style.setProperty('--toast-duration', `${duration}ms`);
-    element.innerHTML = `
-        ${icon(iconName, 16)}
-        <div class="toast__content">
-            <span class="toast__title"></span>
-            <span class="toast__message"></span>
+    dialog.className = `app-dialog toast-dialog${tone === 'error' ? ' toast-dialog--error' : ''}`;
+    dialog.setAttribute('role', 'alertdialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', titleId);
+
+    if (message) {
+        dialog.setAttribute('aria-describedby', messageId);
+    }
+
+    dialog.innerHTML = `
+        <div class="dialog-panel">
+            <div class="dialog-header">
+                <div class="toast__head">
+                    ${icon(iconName, 20)}
+                    <h2 class="dialog-title" id="${titleId}"></h2>
+                </div>
+            </div>
+            <div class="dialog-body">
+                <p class="toast__message" id="${messageId}"></p>
+            </div>
+            <div class="dialog-footer">
+                <button type="button" class="button button-primary toast__confirm">OK</button>
+            </div>
         </div>
-        <button type="button" class="toast__close" aria-label="Dismiss notification">${icon('close', 14)}</button>
     `;
 
-    element.querySelector('.toast__title').textContent = title;
-    element.querySelector('.toast__message').textContent = message;
-    element.querySelector('.toast__close').addEventListener('click', () => dismissToast(element));
+    dialog.querySelector('h2').textContent = title;
 
-    toastDurations.set(element, duration);
-    element.addEventListener('mouseenter', () => {
-        clearToastTimer(element);
-        element.classList.add('is-paused');
-    });
-    element.addEventListener('mouseleave', () => {
-        element.classList.remove('is-paused');
-        startToastTimer(element);
-    });
-    element.addEventListener('focusin', () => {
-        clearToastTimer(element);
-        element.classList.add('is-paused');
-    });
-    element.addEventListener('focusout', (event) => {
-        if (element.contains(event.relatedTarget)) {
+    const messageElement = dialog.querySelector('.toast__message');
+    messageElement.textContent = message;
+    messageElement.closest('.dialog-body').hidden = !message;
+
+    const confirm = dialog.querySelector('.toast__confirm');
+    let finishing = false;
+
+    const finish = () => {
+        if (finishing) {
             return;
         }
 
-        element.classList.remove('is-paused');
-        startToastTimer(element);
+        finishing = true;
+        dialog.remove();
+        activeToast = null;
+
+        if (previouslyFocused && previouslyFocused.isConnected && typeof previouslyFocused.focus === 'function') {
+            previouslyFocused.focus();
+        }
+
+        resolve();
+        showNextToast();
+    };
+
+    confirm.addEventListener('click', () => {
+        if (finishing) {
+            return;
+        }
+
+        confirm.disabled = true;
+        closeDialog(dialog);
     });
 
-    const existing = Array.from(region.children);
+    dialog.addEventListener('close', finish, { once: true });
+    dialog.addEventListener('cancel', (event) => event.preventDefault());
+    dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+            event.preventDefault();
+        }
+    });
 
-    existing.slice(0, Math.max(0, existing.length - 2)).forEach((toastElement) => dismissToast(toastElement));
+    region.append(dialog);
+    activeToast = dialog;
+    openDialog(dialog);
+}
 
-    region.append(element);
-
-    if (!prefersReducedMotion()) {
-        gsap.fromTo(
-            element,
-            { autoAlpha: 0, y: 12, scale: 0.98 },
-            {
-                autoAlpha: 1,
-                y: 0,
-                scale: 1,
-                duration: 0.34,
-                ease: 'power3.out',
-                clearProps: 'opacity,visibility,transform',
-            },
-        );
+function showNextToast() {
+    if (activeToast || toastQueue.length === 0) {
+        return;
     }
 
-    startToastTimer(element);
+    presentToast(toastQueue.shift());
+}
+
+export function toast({ title, message = '', tone = 'default' }) {
+    return new Promise((resolve) => {
+        toastQueue.push({ title, message, tone, resolve });
+        showNextToast();
+    });
 }
 
 const dialogPanel = (dialog) => dialog.querySelector('.dialog-panel, .cw-dialog__panel');
@@ -176,9 +158,19 @@ export function openDialog(dialog) {
     }
 
     const panel = dialogPanel(dialog);
+    const focusTarget = dialog.querySelector('[autofocus]')
+        ?? dialog.querySelector('button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled])');
+    const ensureFocus = () => {
+        if (!dialog.open || (document.activeElement && dialog.contains(document.activeElement))) {
+            return;
+        }
+
+        focusTarget?.focus();
+    };
 
     if (!panel || prefersReducedMotion()) {
         clearDialogStyles(dialog);
+        ensureFocus();
 
         return;
     }
@@ -187,37 +179,38 @@ export function openDialog(dialog) {
 
     gsap.killTweensOf([panel, ...parts]);
 
-    const timeline = gsap.timeline();
+    const timeline = gsap.timeline({ onComplete: ensureFocus });
 
     timeline.fromTo(
         panel,
-        { autoAlpha: 0, y: 14, scale: 0.965 },
+        { opacity: 0, y: 14, scale: 0.965 },
         {
-            autoAlpha: 1,
+            opacity: 1,
             y: 0,
             scale: 1,
             duration: 0.32,
             ease: 'power3.out',
-            clearProps: 'opacity,visibility,transform',
+            clearProps: 'opacity,transform',
         },
     );
 
     if (parts.length > 0) {
         timeline.fromTo(
             parts,
-            { autoAlpha: 0, y: 12 },
+            { opacity: 0, y: 12 },
             {
-                autoAlpha: 1,
+                opacity: 1,
                 y: 0,
                 duration: 0.32,
                 stagger: 0.04,
                 ease: 'power3.out',
-                clearProps: 'opacity,visibility,transform',
+                clearProps: 'opacity,transform',
             },
             0.04,
         );
     }
 
+    ensureFocus();
     dialogTweens.set(dialog, timeline);
 }
 
@@ -264,15 +257,20 @@ export function closeDialog(dialog) {
 
 export function initDialogs() {
     document.querySelectorAll('dialog').forEach((dialog) => {
+        const isStatic = dialog.hasAttribute('data-dialog-static');
+
         dialog.addEventListener('click', (event) => {
-            if (event.target === dialog) {
+            if (event.target === dialog && !isStatic) {
                 closeDialog(dialog);
             }
         });
 
         dialog.addEventListener('cancel', (event) => {
             event.preventDefault();
-            closeDialog(dialog);
+
+            if (!isStatic) {
+                closeDialog(dialog);
+            }
         });
 
         dialog.addEventListener('close', () => {

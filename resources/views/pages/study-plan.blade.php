@@ -2,6 +2,7 @@
 
 @section('title', 'My Study Plan')
 @section('meta_description', 'A semester study plan with status tracking, save, print, and CSV export.')
+@section('body_class', 'study-plan-page')
 
 @section('content')
     @php
@@ -19,7 +20,7 @@
 
     <x-page-hero
         title="A semester you can defend."
-        subtitle="Shape a load that makes sense academically and practically. Adjust the courses, track the status of each choice, and export a copy for your advisor conversation."
+        subtitle="Plan your semester and export it for your advisor."
     >
         <x-slot:aside>
             <div class="study-plan-hero__actions">
@@ -37,17 +38,14 @@
                     <p class="plan-summary-stat__value plan-summary-stat__value--accent">
                         <span data-summary-courses>{{ $initialCourses }}</span>
                     </p>
-                    <p class="plan-summary-stat__meta">Selected for this plan</p>
                 </div>
                 <div class="plan-summary-stat">
                     <p class="plan-summary-stat__label">Priority choices</p>
                     <p class="plan-summary-stat__value"><span data-summary-priority>{{ $priorityCounts['Priority'] ?? 0 }}</span></p>
-                    <p class="plan-summary-stat__meta">Marked as priority</p>
                 </div>
                 <div class="plan-summary-stat">
                     <p class="plan-summary-stat__label">Mandatory courses</p>
                     <p class="plan-summary-stat__value plan-summary-stat__value--accent"><span data-summary-mandatory>{{ $mandatoryCount }}</span></p>
-                    <p class="plan-summary-stat__meta">Required by the curriculum</p>
                 </div>
             </div>
         </div>
@@ -57,10 +55,11 @@
         <div class="page-shell">
             <div class="study-plan-layout">
                 <div class="plan-main">
+                    <h2 class="plan-print-title print-only" id="plan-table-title">Semester study plan</h2>
                     <div class="plan-table-panel">
                         <div class="plan-table-wrap">
                             <table class="plan-table">
-                                <caption class="visually-hidden" id="plan-table-title">
+                                <caption class="visually-hidden">
                                     Semester study plan
                                 </caption>
                                 <thead>
@@ -68,7 +67,7 @@
                                         <th scope="col">Course</th>
                                         <th scope="col">Semester</th>
                                         <th scope="col">Status</th>
-                                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                                        <th scope="col" class="plan-table__actions"><span class="visually-hidden">Actions</span></th>
                                     </tr>
                                 </thead>
                                 <tbody data-plan-body>
@@ -90,6 +89,7 @@
                                                         <option value="{{ $status }}" @selected($course['status'] === $status)>{{ $status }}</option>
                                                     @endforeach
                                                 </select>
+                                                <span class="plan-status-print" aria-hidden="true">{{ $course['status'] }}</span>
                                             </td>
                                             <td class="plan-table__actions" data-label="Actions">
                                                 <div class="plan-row-actions">
@@ -107,15 +107,11 @@
                         <div class="plan-table__empty" data-plan-empty>
                             <div class="empty-state" style="border: 0; padding: 2rem 1rem;">
                                 <span class="empty-state__icon"><x-icon name="book-open" :size="18" /></span>
-                                <p class="body-copy--small">Your plan is empty. Add a recommended course from the sidebar to begin.</p>
+                                <p class="body-copy--small">Your plan is empty.</p>
                             </div>
                         </div>
 
                         <div class="plan-footer">
-                            <p class="plan-footer__copy">
-                                <span data-plan-count>{{ count($initialPlan) }} courses</span> ·
-                                <span data-plan-note>No unsaved changes.</span>
-                            </p>
                             <p class="plan-footer__total">Total <span data-plan-total>{{ count($initialPlan) }} courses</span></p>
                         </div>
                     </div>
@@ -123,7 +119,6 @@
                     <div class="plan-guidance-panel">
                         <div class="plan-guidance-panel__head">
                             <h2 class="plan-side__title">Guidance</h2>
-                            <p class="plan-guidance-panel__meta">Checks to make before you save.</p>
                         </div>
                         <div class="plan-guidance">
                             @foreach ($studyPlan['guidance'] as $guidance)
@@ -134,10 +129,6 @@
                             @endforeach
                         </div>
                     </div>
-
-                    <p class="print-only" style="margin-top: 1rem; color: #6f6f74; font-size: 0.75rem;">
-                        Pathway · semester study plan · generated {{ now()->format('j F Y') }}.
-                    </p>
                 </div>
 
                 <aside class="plan-sidebar" aria-label="Study plan details">
@@ -146,7 +137,6 @@
                             <h2 class="plan-side__title">Semester load</h2>
                             <span class="plan-side__value"><span data-side-courses>{{ $initialCourses }}</span> courses</span>
                         </div>
-                        <p class="plan-side__copy">Courses currently included in this plan.</p>
                     </div>
 
                     <div class="plan-side">
@@ -154,11 +144,9 @@
                             <h2 class="plan-side__title">Status mix</h2>
                             <span class="plan-side__value"><span data-status-count>{{ $initialCourses }}</span> courses</span>
                         </div>
-                        <p class="plan-side__copy">The distribution of planned, priority, and backup choices.</p>
                         <div class="workload-bar" aria-hidden="true" data-status-bar></div>
                         <div class="plan-side__meter-meta">
                             <span>Planned · Priority · Backup</span>
-                            <span>Status mix</span>
                         </div>
                     </div>
 
@@ -177,12 +165,11 @@
                         </div>
                     </div>
 
-                    <div class="plan-side">
+                    <div class="plan-side plan-side--picker">
                         <div class="plan-side__head">
                             <h2 class="plan-side__title">Add a course</h2>
                             <span class="plan-side__value"><span data-picker-count>{{ count($availableCourses) }}</span> available</span>
                         </div>
-                        <p class="plan-side__copy">Courses come from the recommendation shortlist.</p>
                         <div class="course-picker" data-course-picker>
                             @forelse ($availableCourses as $course)
                                 <div class="course-picker__item" data-picker-item data-code="{{ $course['code'] }}">
@@ -228,14 +215,11 @@
             <div class="dialog-header">
                 <div>
                     <h2 class="dialog-title" id="reset-plan-dialog-title">Reset the study plan?</h2>
-                    <p class="dialog-description">This restores the last saved plan and removes any changes you have made since.</p>
+                    <p class="dialog-description">Restores the last saved plan.</p>
                 </div>
                 <button type="button" class="dialog-close" aria-label="Close reset dialog" data-dialog-close>
                     <x-icon name="close" :size="18" />
                 </button>
-            </div>
-            <div class="dialog-body">
-                <p class="body-copy">This only resets your study plan.</p>
             </div>
             <div class="dialog-footer">
                 <x-button type="button" variant="secondary" data-dialog-close>Keep my plan</x-button>

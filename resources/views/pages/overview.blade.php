@@ -31,8 +31,7 @@
                 <div>
                     <h1 class="overview-hero__title">See the shape of your degree before you choose.</h1>
                     <p class="overview-hero__lede">
-                        Pathway reads your study program's curriculum and your recorded courses
-                        to turn the whole degree into a plan you can actually follow.
+                        Your curriculum and completed courses, turned into a plan you can follow.
                     </p>
                     <div class="overview-hero__actions">
                         <x-button href="{{ route('recommendations') }}" variant="primary" icon-after="arrow-right">
@@ -122,18 +121,15 @@
                                 <span class="sks-chart__swatch sks-chart__swatch--planned" aria-hidden="true"></span>
                                 Upcoming semester
                             </span>
-                            <span class="sks-chart__legend-item">Label = recorded / curriculum courses</span>
                         </div>
 
                         <div class="sks-chart__insight">
                             <span class="sks-chart__insight-mark" aria-hidden="true"></span>
                             <p>
                                 @if ($overview['completedCount'] > 0)
-                                    <strong>{{ $overview['completedCount'] }} of {{ $overview['totalCourses'] }} curriculum courses are recorded.</strong>
-                                    That is {{ $overview['progress'] }}% of {{ $curriculumName }}. Add more completed courses in your profile to sharpen the recommendations.
+                                    <strong>{{ $overview['completedCount'] }} of {{ $overview['totalCourses'] }} courses recorded · {{ $overview['progress'] }}%</strong>
                                 @else
                                     <strong>No completed courses recorded yet.</strong>
-                                    Add your completed courses in the profile so the planner can skip them and recommend what comes next.
                                 @endif
                             </p>
                         </div>
@@ -161,7 +157,6 @@
                         :label="$metric['label']"
                         :value="$metric['value']"
                         :unit="$metric['unit']"
-                        :note="$metric['note']"
                         :progress="$metric['progress']"
                     />
                 @endforeach
@@ -173,7 +168,6 @@
         <div class="page-shell">
             <x-section-heading
                 title="A shortlist tied to your curriculum."
-                description="Courses are pulled from the active curriculum, filtered against what you have completed, and ordered by your curriculum sequence and recorded coursework."
                 heading-id="overview-recommendations-title"
             >
                 <x-slot:aside>
@@ -203,7 +197,7 @@
                         </div>
                     </article>
                 @empty
-                    <p class="body-copy">No recommendations yet. Add your study program and completed courses in the profile, or confirm that the program has an active curriculum.</p>
+                    <p class="body-copy">No recommendations yet.</p>
                 @endforelse
             </div>
         </div>
@@ -213,7 +207,6 @@
         <div class="page-shell">
             <x-section-heading
                 title="Eight semesters, designed as a sequence."
-                description="A curriculum reads best as a sequence. This compact view shows one representative course from each semester in your program."
                 heading-id="overview-pathway-title"
             >
                 <x-slot:aside>
@@ -223,27 +216,27 @@
                 </x-slot:aside>
             </x-section-heading>
 
-            <div class="pathway-preview" style="margin-top: 2rem;">
-                <div class="pathway-preview__inner scroll-x">
-                    <div class="pathway-preview__track">
-                        @foreach ($overview['previewPathway'] as $step)
-                            <div @class(['pathway-step', 'pathway-step--active' => $step['semester'] === $student['target_semester']])>
-                                <span class="pathway-step__semester">Semester {{ $step['semester'] }}</span>
-                                <p class="pathway-step__name">{{ $step['name'] }}</p>
-                                <span class="pathway-step__tone">
-                                    {{ $step['semester'] === $student['target_semester'] ? 'Target semester' : ucfirst($step['tone']) }}
-                                </span>
-                            </div>
-                        @endforeach
+            @if (count($overview['previewPathway']) > 0)
+                <div class="pathway-preview" style="margin-top: 2rem;">
+                    <div class="pathway-preview__inner scroll-x">
+                        <div class="pathway-preview__track">
+                            @foreach ($overview['previewPathway'] as $step)
+                                <div @class(['pathway-step', 'pathway-step--active' => $step['semester'] === $student['target_semester']])>
+                                    <span class="pathway-step__semester">Semester {{ $step['semester'] }}</span>
+                                    <p class="pathway-step__name">{{ $step['name'] }}</p>
+                                    <span class="pathway-step__tone">
+                                        {{ $step['semester'] === $student['target_semester'] ? 'Target semester' : ucfirst($step['tone']) }}
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
                 </div>
-            </div>
+            @else
+                <p class="body-copy" style="margin-top: 2rem;">No curriculum sequence available yet.</p>
+            @endif
 
             <div class="overview-pathway__footer">
-                <p class="overview-pathway__note">
-                    <x-icon name="info" :size="12" />
-                    {{ $curriculumName }} · {{ $overview['totalCourses'] }} courses.
-                </p>
                 <a href="{{ route('study-plan') }}" class="text-link">
                     Plan your next semester
                     <x-icon name="arrow-right" :size="15" />
@@ -256,10 +249,6 @@
         <div class="page-shell closing-cta__inner">
             <div>
                 <h2 class="closing-cta__title" id="closing-cta-title">Turn a list of courses into a deliberate plan.</h2>
-                <p class="closing-cta__copy">
-                    Explore the recommendations, check how the curriculum sequences your courses, then shape a semester
-                    plan that fits your goals and your week.
-                </p>
             </div>
             <div>
                 <div class="closing-cta__actions">
@@ -270,7 +259,6 @@
                         Review recommendations
                     </x-button>
                 </div>
-                <p class="closing-cta__note">Target semester {{ $student['target_semester'] }} · {{ $overview['totalCourses'] }} curriculum courses.</p>
             </div>
 
             <svg class="closing-cta__pattern" viewBox="0 0 520 520" fill="none" aria-hidden="true">

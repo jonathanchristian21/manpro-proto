@@ -5,7 +5,7 @@
 @section('content')
     <x-page-hero
         title="Choose your study program"
-        subtitle="Save your study program in Academic Profile to see your course recommendations."
+        subtitle="Save your study program in your profile to see recommendations."
     >
         <x-slot:aside>
             <x-button :href="$profileUrl" variant="primary" icon-after="arrow-right" data-recommendations-profile-link>
@@ -16,13 +16,13 @@
 @endsection
 
 @push('dialogs')
-    <dialog class="app-dialog" aria-labelledby="recommendations-setup-title" aria-describedby="recommendations-setup-description" data-recommendations-setup-dialog>
+    <dialog class="app-dialog" aria-labelledby="recommendations-setup-title" aria-describedby="recommendations-setup-description" data-recommendations-setup-dialog data-dialog-static>
         <div class="dialog-panel">
             <div class="dialog-header">
                 <div>
                     <h2 class="dialog-title" id="recommendations-setup-title">Choose your study program</h2>
                     <p class="dialog-description" id="recommendations-setup-description">
-                        Select and save your study program in Academic Profile to see course recommendations for your curriculum.
+                        Save a study program in your profile to see recommendations.
                     </p>
                 </div>
             </div>

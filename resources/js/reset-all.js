@@ -1,8 +1,6 @@
 import { requestJson } from './http';
 import { closeDialog, openDialog, toast } from './ui';
 
-const REDIRECT_DELAY = 900;
-
 export function initResetAll() {
     const dialog = document.querySelector('[data-reset-all-dialog]');
     const triggers = document.querySelectorAll('[data-reset-all]');
@@ -36,14 +34,12 @@ export function initResetAll() {
             const payload = await requestJson(endpoint, { method: 'DELETE' });
 
             closeDialog(dialog);
-            toast({
+            await toast({
                 title: 'All data reset',
                 message: payload?.message ?? 'Your profile, curriculum, and study plan were cleared.',
             });
 
-            window.setTimeout(() => {
-                window.location.assign(payload?.redirect ?? window.location.href);
-            }, REDIRECT_DELAY);
+            window.location.assign(payload?.redirect ?? window.location.href);
         } catch (error) {
             resetting = false;
             confirm.disabled = false;

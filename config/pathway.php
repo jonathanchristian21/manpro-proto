@@ -31,10 +31,10 @@ return [
     'study_plan' => [
         'statuses' => ['Planned', 'Priority', 'Backup'],
         'guidance' => [
-            'Keep the plan aligned with your curriculum semester.',
-            'Confirm course offerings with your academic advisor.',
-            'Save the plan to keep it across sessions.',
-            'Export a CSV or print the plan for your advisor conversation.',
+            'Match your curriculum semester.',
+            'Confirm course offerings with your advisor.',
+            'Save to keep the plan across sessions.',
+            'Export or print for your advisor.',
         ],
     ],
 
