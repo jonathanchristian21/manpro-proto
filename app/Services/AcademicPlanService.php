@@ -126,10 +126,6 @@ class AcademicPlanService
     public function recommendationsPage(StudentProfile $profile): array
     {
         $recommendations = $this->recommendations($profile);
-        $curriculum = $this->curriculum->activeCurriculum($profile);
-        $averageMatch = $recommendations === []
-            ? 0
-            : (int) round(array_sum(array_column($recommendations, 'match')) / count($recommendations));
 
         return [
             'recommendations' => $recommendations,
@@ -138,10 +134,6 @@ class AcademicPlanService
                 'total_courses' => count($recommendations),
                 'mandatory_count' => collect($recommendations)->where('category', 'mandatory')->count(),
                 'elective_count' => collect($recommendations)->where('category', 'elective')->count(),
-                'profile_alignment' => $averageMatch.'%',
-                'model_note' => $curriculum
-                    ? 'Built from '.$curriculum->name.' and your completed courses.'
-                    : 'No active curriculum is attached to this study program.',
             ],
             'filters' => $this->filters(),
             'initialPlan' => $this->initialPlan($profile),
@@ -312,28 +304,24 @@ class AcademicPlanService
                     'label' => 'Current GPA',
                     'value' => $profile->gpa !== null ? number_format((float) $profile->gpa, 2) : '—',
                     'unit' => null,
-                    'note' => $profile->gpa !== null ? 'From your profile' : 'Add your GPA in the profile',
                     'progress' => $profile->gpa !== null ? (int) round(((float) $profile->gpa / 4) * 100) : 0,
                 ],
                 [
                     'label' => 'Target semester',
                     'value' => str_pad((string) $targetSemester, 2, '0', STR_PAD_LEFT),
                     'unit' => null,
-                    'note' => $profile->studyProgram?->name ?? 'Choose a study program',
                     'progress' => null,
                 ],
                 [
                     'label' => 'Completed courses',
                     'value' => $completedCount,
                     'unit' => 'of '.$totalCourses,
-                    'note' => 'Curriculum courses recorded',
                     'progress' => $progress,
                 ],
                 [
                     'label' => 'Curriculum progress',
                     'value' => $progress.'%',
                     'unit' => null,
-                    'note' => $curriculum?->name ?? 'No active curriculum',
                     'progress' => $progress,
                 ],
             ],

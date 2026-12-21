@@ -13,6 +13,10 @@
         <meta name="description" content="@yield('meta_description', 'Pathway · academic planning from your curriculum.')">
         <meta name="robots" content="noindex, nofollow">
 
+        <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="16x16 32x32 48x48">
+        <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
+
         <script>
             (() => {
                 let stored = null;
@@ -46,7 +50,7 @@
 
         <x-site-footer :footer="$footer" :university="$university" />
 
-        <div class="toast-region" id="toast-region" role="status" aria-live="polite" aria-atomic="false"></div>
+        <div class="toast-region" id="toast-region"></div>
 
         @stack('dialogs')
         @stack('page-data')

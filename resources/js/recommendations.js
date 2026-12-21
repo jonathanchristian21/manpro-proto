@@ -8,6 +8,12 @@ const MAX_COMPARE = 3;
 const VISIBLE_LIMIT = 8;
 
 export function initRecommendations() {
+    const noticeDialog = document.querySelector('[data-notice-dialog]');
+
+    if (noticeDialog) {
+        openDialog(noticeDialog);
+    }
+
     const setupDialog = document.querySelector('[data-recommendations-setup-dialog]');
 
     if (setupDialog) {
@@ -339,7 +345,6 @@ export function initRecommendations() {
         const rows = [
             ['Semester', (course) => `Semester ${course.semester}`],
             ['Priority', (course) => course.priority],
-            ['Curriculum fit', (course) => `${course.match}%`],
             ['Category', (course) => course.category_label],
             ['Focus', (course) => course.focus],
             ['Signal', (course) => course.signal],
@@ -453,10 +458,6 @@ export function initRecommendations() {
                         <div class="detail-block">
                             <p class="detail-block__title">Focus</p>
                             <p class="detail-block__copy">${escapeHtml(course.focus)}</p>
-                        </div>
-                        <div class="detail-block">
-                            <p class="detail-block__title">Curriculum fit</p>
-                            <p class="detail-block__copy">${course.match}% based on your profile and curriculum position.</p>
                         </div>
                         <div class="detail-block">
                             <p class="detail-block__title">Interest relevance</p>

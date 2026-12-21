@@ -25,7 +25,6 @@ export function initProfile() {
     const emptyBoard = form.querySelector('[data-curriculum-empty]');
     const courseBody = form.querySelector('[data-completed-courses]');
     const courseEmpty = form.querySelector('[data-course-empty]');
-    const courseTotal = form.querySelector('[data-course-total]');
     const courseCount = form.querySelector('[data-course-count]');
     const courseSearch = form.querySelector('[data-course-search]');
     const suggestions = form.querySelector('[data-course-suggestions]');
@@ -365,9 +364,6 @@ export function initProfile() {
             courseCount.textContent = `${courses.length} ${courses.length === 1 ? 'course' : 'courses'}`;
         }
 
-        if (courseTotal) {
-            courseTotal.textContent = `${courses.length} ${courses.length === 1 ? 'course' : 'courses'} recorded · grades can be updated above.`;
-        }
     };
 
     const updateStats = () => {
@@ -513,7 +509,7 @@ export function initProfile() {
 
         state.activeNodeId = String(node.id);
         dialogTitle.textContent = selectionFor(node) ? `Replace ${node.name}` : `Choose a course for ${node.name}`;
-        dialogSubtitle.textContent = `Semester ${node.semester} · choose a real course from the catalog for this slot.`;
+        dialogSubtitle.textContent = `Semester ${node.semester}`;
         if (dialogClear) {
             dialogClear.hidden = !selectionFor(node);
         }

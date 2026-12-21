@@ -133,16 +133,6 @@
         }
     }
 
-    @keyframes toast-timer {
-        from {
-            transform: scaleX(1);
-        }
-
-        to {
-            transform: scaleX(0);
-        }
-    }
-
     @keyframes backdrop-in {
         from {
             opacity: 0;
@@ -447,7 +437,6 @@
     }
 
     .avatar,
-    .toast__close,
     .dialog-close,
     .plan-remove,
     .remove-course,
@@ -457,7 +446,6 @@
     }
 
     .avatar::after,
-    .toast__close::after,
     .dialog-close::after,
     .plan-remove::after,
     .remove-course::after,
@@ -469,8 +457,7 @@
         border-radius: 999px;
     }
 
-    .dialog-close,
-    .toast__close {
+    .dialog-close {
         width: 2.25rem;
         height: 2.25rem;
         border-radius: 8px;
@@ -636,45 +623,6 @@
 
     .course-suggestion:hover {
         background: var(--color-fog);
-    }
-
-    /* ---------------------------------------------------------------
-       Toasts
-       --------------------------------------------------------------- */
-
-    .toast {
-        position: relative;
-        overflow: hidden;
-        transition: box-shadow 200ms ease;
-    }
-
-    .toast:hover {
-        box-shadow: 0 18px 48px rgb(29 29 31 / 0.14);
-    }
-
-    .toast::after {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        width: 100%;
-        height: 2px;
-        background: var(--color-accent);
-        content: '';
-        opacity: 0.32;
-        transform: scaleX(0);
-        transform-origin: left center;
-    }
-
-    .toast.toast--timed::after {
-        animation: toast-timer var(--toast-duration, 4800ms) linear forwards;
-    }
-
-    .toast.is-paused::after {
-        animation-play-state: paused;
-    }
-
-    .toast-error::after {
-        background: var(--color-danger);
     }
 
     /* ---------------------------------------------------------------
@@ -895,6 +843,7 @@
        --------------------------------------------------------------- */
 
     .scroll-x,
+    .course-picker,
     .course-suggestions,
     .dialog-body,
     .table-scroll,
@@ -905,6 +854,7 @@
     }
 
     .scroll-x::-webkit-scrollbar,
+    .course-picker::-webkit-scrollbar,
     .course-suggestions::-webkit-scrollbar,
     .dialog-body::-webkit-scrollbar,
     .table-scroll::-webkit-scrollbar,
@@ -915,6 +865,7 @@
     }
 
     .scroll-x::-webkit-scrollbar-track,
+    .course-picker::-webkit-scrollbar-track,
     .course-suggestions::-webkit-scrollbar-track,
     .dialog-body::-webkit-scrollbar-track,
     .table-scroll::-webkit-scrollbar-track,
@@ -925,6 +876,7 @@
     }
 
     .scroll-x::-webkit-scrollbar-thumb,
+    .course-picker::-webkit-scrollbar-thumb,
     .course-suggestions::-webkit-scrollbar-thumb,
     .dialog-body::-webkit-scrollbar-thumb,
     .table-scroll::-webkit-scrollbar-thumb,
@@ -939,6 +891,7 @@
     }
 
     .scroll-x:hover::-webkit-scrollbar-thumb,
+    .course-picker:hover::-webkit-scrollbar-thumb,
     .course-suggestions:hover::-webkit-scrollbar-thumb,
     .dialog-body:hover::-webkit-scrollbar-thumb,
     .table-scroll:hover::-webkit-scrollbar-thumb,
@@ -953,7 +906,6 @@
 
     @media (max-width: 47.999rem) {
 
-        .toast__close,
         .dialog-close {
             width: 2.5rem;
             height: 2.5rem;

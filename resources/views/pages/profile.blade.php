@@ -68,7 +68,6 @@
                 <div class="cw-toolbar__intro">
                     <p class="cw-eyebrow">Profile setup</p>
                     <h2 id="profile-details-title">Set up your study profile.</h2>
-                    <p>Your program sets the curriculum below. Semester and cohort year keep your progress aligned.</p>
                 </div>
 
                 <div class="cw-fields">
@@ -91,7 +90,6 @@
                             id="study-program"
                             name="study_program_id"
                             class="cw-control cw-select"
-                            aria-describedby="study-program-hint"
                             data-profile-program
                         >
                             <option value="" @selected(! $defaults['study_program_id'])>Choose a study program</option>
@@ -101,7 +99,6 @@
                                 </option>
                             @endforeach
                         </select>
-                        <p class="cw-hint" id="study-program-hint">The curriculum updates as soon as you choose.</p>
                     </div>
 
                     <div class="cw-field">
@@ -168,7 +165,6 @@
                     <span><span class="cw-dot cw-dot--done"></span> Recorded</span>
                     <span><span class="cw-dot cw-dot--empty"></span> Not yet</span>
                     <span><x-icon name="swap" :size="14" /> Replace an elective</span>
-                    <p>Click a course to mark it taken. Click an elective slot to choose the actual course.</p>
                 </div>
 
                 <div class="cw-semesters" data-curriculum-board>
@@ -243,7 +239,6 @@
                     <span class="cw-board-empty__icon"><x-icon name="graduation-cap" :size="22" /></span>
                     <div>
                         <h3>Choose a study program to open your curriculum.</h3>
-                        <p>The curriculum map, elective slots, and progress follow the program selected above.</p>
                     </div>
                 </div>
             </section>
@@ -254,7 +249,6 @@
                         <div>
                             <p class="cw-eyebrow">Your record</p>
                             <h2 id="recorded-courses-title">Recorded courses</h2>
-                            <p>Courses you marked on the board appear here. Add transfer or cross-program courses with the search below.</p>
                         </div>
                         <span class="cw-panel__badge" data-course-count>{{ $completedCount }} {{ $completedCount === 1 ? 'course' : 'courses' }}</span>
                     </header>
@@ -277,7 +271,6 @@
                             >
                             <div class="cw-suggestions" id="course-suggestions" role="listbox" aria-label="Course suggestions" hidden data-course-suggestions></div>
                         </div>
-                        <p class="cw-hint">External courses are allowed. Courses already in your record are filtered out.</p>
                     </div>
 
                     <div class="cw-table-wrap">
@@ -331,13 +324,10 @@
                         </table>
                         <div class="cw-table__empty" data-course-empty @if ($completedCount > 0) hidden @endif>
                             <span><x-icon name="book-open" :size="20" /></span>
-                            <p>No courses recorded yet. Click courses on the board or search above.</p>
+                            <p>No courses recorded yet.</p>
                         </div>
                     </div>
 
-                    <p class="cw-hint" data-course-total aria-live="polite">
-                        {{ $completedCount }} {{ $completedCount === 1 ? 'course' : 'courses' }} · grades can be updated above.
-                    </p>
                 </section>
 
                 <aside class="cw-panel cw-guide" aria-labelledby="curriculum-guide-title">
@@ -348,28 +338,21 @@
                             <span>01</span>
                             <div>
                                 <h3>Choose your program</h3>
-                                <p>The board switches to that program’s active curriculum immediately.</p>
                             </div>
                         </li>
                         <li>
                             <span>02</span>
                             <div>
                                 <h3>Mark what is done</h3>
-                                <p>Each click records a course, its semester, and a grade you can refine.</p>
                             </div>
                         </li>
                         <li>
                             <span>03</span>
                             <div>
                                 <h3>Replace elective slots</h3>
-                                <p>Search the catalog to put a real course into a concentration or elective slot.</p>
                             </div>
                         </li>
                     </ol>
-                    <div class="cw-guide__note">
-                        <x-icon name="info" :size="16" />
-                        <p>Changes stay in the browser until you save. The planner uses the saved record.</p>
-                    </div>
                 </aside>
             </div>
 
@@ -393,7 +376,7 @@
                 <div>
                     <p class="cw-eyebrow">Elective replacement</p>
                     <h2 id="elective-dialog-title" data-elective-title>Choose a course</h2>
-                    <p data-elective-subtitle>Pick the actual course that fills this slot.</p>
+                    <p data-elective-subtitle></p>
                 </div>
                 <button type="button" class="cw-icon-button" data-dialog-close aria-label="Close elective search">
                     <x-icon name="close" :size="16" />
@@ -413,7 +396,7 @@
                     >
                 </div>
                 <div class="cw-dialog__results" data-elective-results></div>
-                <p class="cw-dialog__empty" data-elective-empty hidden>No matching course in the catalog. Try another name or code.</p>
+                <p class="cw-dialog__empty" data-elective-empty hidden>No matching course.</p>
             </div>
 
             <footer class="cw-dialog__foot">

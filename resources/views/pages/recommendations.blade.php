@@ -6,21 +6,8 @@
 @section('content')
     <x-page-hero
         title="A shortlist with a reason behind every course."
-        subtitle="Courses are pulled from your active curriculum, filtered against your completed courses, and ordered by your curriculum sequence and recorded coursework."
-    >
-        <x-slot:aside>
-            <div class="recommendations-hero__aside">
-                <div class="recommendations-hero__note">
-                    <strong>{{ $summary['model_note'] }}</strong>
-                    Average curriculum fit: {{ $summary['profile_alignment'] }}. Always confirm course offerings with your advisor.
-                </div>
-                <div class="info-note">
-                    <x-icon name="info" :size="14" />
-                    <span>Adding a course saves it to your study plan.</span>
-                </div>
-            </div>
-        </x-slot:aside>
-    </x-page-hero>
+        subtitle="Courses from your curriculum, filtered by what you've completed."
+    />
 
     <section class="recommendation-summary" aria-label="Recommendation summary">
         <div class="page-shell">
@@ -28,22 +15,18 @@
                 <div class="summary-stat">
                     <p class="summary-stat__label">Target semester</p>
                     <p class="summary-stat__value">{{ $summary['target_semester'] }}</p>
-                    <p class="summary-stat__meta">{{ $academicYear['target_short'] }}</p>
                 </div>
                 <div class="summary-stat">
                     <p class="summary-stat__label">Courses</p>
                     <p class="summary-stat__value">{{ str_pad($summary['total_courses'], 2, '0', STR_PAD_LEFT) }}</p>
-                    <p class="summary-stat__meta">Ranked shortlist</p>
                 </div>
                 <div class="summary-stat">
                     <p class="summary-stat__label">Mandatory</p>
                     <p class="summary-stat__value summary-stat__value--accent">{{ $summary['mandatory_count'] }}</p>
-                    <p class="summary-stat__meta">Required in the curriculum</p>
                 </div>
                 <div class="summary-stat">
                     <p class="summary-stat__label">Elective</p>
                     <p class="summary-stat__value summary-stat__value--accent">{{ $summary['elective_count'] }}</p>
-                    <p class="summary-stat__meta">Optional or concentration courses</p>
                 </div>
             </div>
         </div>
@@ -52,21 +35,6 @@
     <section class="recommendations-body" aria-labelledby="recommendation-list-title">
         <div class="page-shell">
             <h2 class="visually-hidden" id="recommendation-list-title">Recommended courses</h2>
-
-            @if ($completedCourse = session('completed_course'))
-                <div class="recommendation-actions">
-                    <p role="status">{{ $completedCourse['name'] }} was recorded as taken.</p>
-                    @if ($completedCourse['undo_id'])
-                        <form method="POST" action="{{ route('recommendations.undo-completed-course', $completedCourse['undo_id']) }}">
-                            @csrf
-                            @method('DELETE')
-                            <x-button type="submit" variant="ghost" size="sm">Undo</x-button>
-                        </form>
-                    @endif
-                </div>
-            @elseif (session('recommendation_status'))
-                <p role="status">{{ session('recommendation_status') }}</p>
-            @endif
 
             <div class="recommendations-toolbar">
                 <div class="filter-bar" role="group" aria-label="Filter recommendations">
@@ -105,13 +73,6 @@
                                     <span class="tag">Semester {{ $course['semester'] }}</span>
                                 </div>
                                 <h3 class="recommendation-row__title">{{ $course['name'] }}</h3>
-                            </div>
-
-                            <div class="recommendation-row__aside">
-                                <div class="recommendation-row__match">
-                                    {{ $course['match'] }}%
-                                    <span>curriculum fit</span>
-                                </div>
                             </div>
                         </div>
 
@@ -162,17 +123,14 @@
                         </div>
                     </article>
                 @empty
-                    <p class="body-copy">
-                        No recommendations are available. Check that the selected study program has an active curriculum and that you have not completed every remaining course.
-                    </p>
+                    <p class="body-copy">No recommendations available. Check your study program and completed courses.</p>
                 @endforelse
             </div>
-            <p class="body-copy" data-rec-empty hidden>No more open classes in this shortlist. Reset to show skipped courses again.</p>
+            <p class="body-copy" data-rec-empty hidden>No more open classes.</p>
 
             <div class="recommendations-next">
                 <p class="recommendations-next__copy">
                     <strong>Ready to shape the semester?</strong>
-                    Add courses to the study plan, adjust the load, and export a copy for a conversation with your advisor.
                 </p>
                 <div class="recommendations-next__actions">
                     <x-button href="{{ route('study-plan') }}" variant="dark" size="sm" icon-after="arrow-right">
@@ -196,12 +154,52 @@
 @endsection
 
 @push('dialogs')
+    @if ($completedCourse = session('completed_course'))
+        <dialog class="app-dialog" aria-labelledby="notice-dialog-title" aria-describedby="notice-dialog-message" data-notice-dialog data-dialog-static>
+            <div class="dialog-panel">
+                <div class="dialog-header">
+                    <div>
+                        <h2 class="dialog-title" id="notice-dialog-title">Course recorded</h2>
+                    </div>
+                </div>
+                <div class="dialog-body">
+                    <p class="body-copy" id="notice-dialog-message">{{ $completedCourse['name'] }} was recorded as taken.</p>
+                </div>
+                <div class="dialog-footer">
+                    @if ($completedCourse['undo_id'])
+                        <form method="POST" action="{{ route('recommendations.undo-completed-course', $completedCourse['undo_id']) }}">
+                            @csrf
+                            @method('DELETE')
+                            <x-button type="submit" variant="secondary">Undo</x-button>
+                        </form>
+                    @endif
+                    <x-button type="button" variant="primary" data-dialog-close autofocus>OK</x-button>
+                </div>
+            </div>
+        </dialog>
+    @elseif (session('recommendation_status'))
+        <dialog class="app-dialog" aria-labelledby="notice-dialog-title" aria-describedby="notice-dialog-message" data-notice-dialog data-dialog-static>
+            <div class="dialog-panel">
+                <div class="dialog-header">
+                    <div>
+                        <h2 class="dialog-title" id="notice-dialog-title">Course update</h2>
+                    </div>
+                </div>
+                <div class="dialog-body">
+                    <p class="body-copy" id="notice-dialog-message">{{ session('recommendation_status') }}</p>
+                </div>
+                <div class="dialog-footer">
+                    <x-button type="button" variant="primary" data-dialog-close autofocus>OK</x-button>
+                </div>
+            </div>
+        </dialog>
+    @endif
+
     <dialog class="app-dialog app-dialog--wide" id="compare-dialog" aria-labelledby="compare-dialog-title" data-compare-dialog>
         <div class="dialog-panel">
             <div class="dialog-header">
                 <div>
                     <h2 class="dialog-title" id="compare-dialog-title">Compare courses</h2>
-                    <p class="dialog-description">A side-by-side view of the course attributes.</p>
                 </div>
                 <button type="button" class="dialog-close" aria-label="Close comparison" data-dialog-close>
                     <x-icon name="close" :size="18" />

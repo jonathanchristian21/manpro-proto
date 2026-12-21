@@ -43,8 +43,6 @@ export function initStudyPlan() {
     const pickerCount = document.querySelector('[data-picker-count]');
     const emptyState = document.querySelector('[data-plan-empty]');
     const planState = document.querySelector('[data-plan-state]');
-    const planCount = document.querySelector('[data-plan-count]');
-    const planNote = document.querySelector('[data-plan-note]');
     const planTotal = document.querySelector('[data-plan-total]');
     const summaryCourses = document.querySelector('[data-summary-courses]');
     const summaryPriority = document.querySelector('[data-summary-priority]');
@@ -87,6 +85,7 @@ export function initStudyPlan() {
                             <select class="form-select status-select" aria-label="Status for ${escapeHtml(entry.course.name)}" data-plan-status>
                                 ${statusOptions(entry.status)}
                             </select>
+                            <span class="plan-status-print" aria-hidden="true">${escapeHtml(entry.status)}</span>
                         </td>
                         <td class="plan-table__actions" data-label="Actions">
                             <div class="plan-row-actions">
@@ -168,16 +167,8 @@ export function initStudyPlan() {
             statusBar.innerHTML = segments || '<span class="workload-bar__segment workload-bar__segment--empty" style="flex: 1 1 0"></span>';
         }
 
-        if (planCount) {
-            planCount.textContent = `${total} course${total === 1 ? '' : 's'}`;
-        }
-
         if (planTotal) {
             planTotal.textContent = `${total} course${total === 1 ? '' : 's'}`;
-        }
-
-        if (planNote) {
-            planNote.textContent = dirty ? 'Unsaved changes.' : 'No unsaved changes.';
         }
 
         if (planState) {
@@ -232,6 +223,12 @@ export function initStudyPlan() {
         }
 
         plan = updateCourseStatus(plan, row.dataset.code, select.value);
+        const printStatus = row.querySelector('.plan-status-print');
+
+        if (printStatus) {
+            printStatus.textContent = select.value;
+        }
+
         dirty = true;
         updateDerived();
     });
