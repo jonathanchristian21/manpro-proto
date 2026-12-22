@@ -13,11 +13,11 @@ class FacultySeeder extends Seeder
      * @var array<int, array{code: string, name: string}>
      */
     private const FACULTIES = [
-        ['code' => 'FCEP', 'name' => 'Faculty of Civil Engineering and Planning'],
-        ['code' => 'FIT', 'name' => 'Faculty of Industrial Technology'],
+        ['code' => 'FTSP', 'name' => 'Faculty of Civil Engineering and Planning'],
+        ['code' => 'FTI', 'name' => 'Faculty of Industrial Technology'],
         ['code' => 'SBM', 'name' => 'School of Business and Management'],
-        ['code' => 'FHCI', 'name' => 'Faculty of Humanities and Creative Industries'],
-        ['code' => 'FTE', 'name' => 'Faculty of Teacher Education'],
+        ['code' => 'FHIK', 'name' => 'Faculty of Humanities and Creative Industries'],
+        ['code' => 'FKIP', 'name' => 'Faculty of Teacher Education'],
     ];
 
     /**

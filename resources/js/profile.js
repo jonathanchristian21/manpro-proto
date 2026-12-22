@@ -464,8 +464,6 @@ export function initProfile() {
         suggestions.innerHTML = results.map((course, index) => `
             <button type="button" class="cw-suggestion" role="option" data-course-id="${course.id}" data-index="${index}">
                 <span class="cw-suggestion__name">${escapeHtml(course.name)}</span>
-                <span class="cw-suggestion__meta">${escapeHtml(course.program)} · Semester ${course.semester}</span>
-                <span class="cw-suggestion__action">Add</span>
             </button>
         `).join('');
         suggestions.hidden = false;
@@ -567,7 +565,6 @@ export function initProfile() {
         dialogResults.innerHTML = results.map((course) => `
             <button type="button" class="cw-result" data-elective-course="${course.id}">
                 <span class="cw-result__name">${escapeHtml(course.name)}</span>
-                <span class="cw-result__meta">${escapeHtml(course.program)} · Semester ${course.semester}</span>
                 <span class="cw-result__action">Choose</span>
             </button>
         `).join('');
@@ -882,8 +879,24 @@ export function initProfile() {
         }
     });
 
+    courseSearch.addEventListener('focus', () => {
+        showSuggestions(courseSearch.value);
+    });
+
+    courseSearch.addEventListener('click', () => {
+        showSuggestions(courseSearch.value);
+    });
+
     courseSearch.addEventListener('blur', () => {
-        window.setTimeout(hideSuggestions, 150);
+        window.setTimeout(() => {
+            if (!suggestions.contains(document.activeElement)) {
+                hideSuggestions();
+            }
+        }, 150);
+    });
+
+    suggestions.addEventListener('mousedown', (event) => {
+        event.preventDefault();
     });
 
     suggestions.addEventListener('click', (event) => {
