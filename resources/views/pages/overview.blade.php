@@ -82,7 +82,7 @@
                                     @foreach ($semesters as $index => $point)
                                         <text x="{{ $plotLeft + ($index * $barStep) + ($barStep / 2) }}" y="266" text-anchor="middle">S{{ $point['semester'] }}</text>
                                     @endforeach
-                                    <text x="{{ $plotLeft - 10 }}" y="{{ $plotTop - 12 }}" text-anchor="end">Courses</text>
+                                    <text x="8" y="{{ $plotTop - 12 }}" text-anchor="start">Courses</text>
                                 </g>
 
                                 @foreach ($semesters as $index => $point)
